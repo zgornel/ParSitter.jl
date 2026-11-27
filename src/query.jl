@@ -162,10 +162,11 @@ Checks that a query tree does not contain duplicate capture keys.
 """
 function check_tq_tree(tree::TreeQueryExpr; is_capture_node = is_capture_node)
     # use `is_capture_node = n->is_capture_node(n, capture_sym="ϵ")` to support custom capture-symbols
-    captures = [
-        is_capture_node(n).capture_key for n in PreOrderDFS(tree)
-            if is_capture_node(n).is_match
-    ]
+    captures = []
+    for n in PreOrderDFS(tree)
+        cpn = is_capture_node(n)
+        cpn.is_match && push!(captures, (cpn.capture_key, _query_node_type(n.head)))
+    end
     unique_captures = unique(captures)
     if length(captures) != length(unique_captures)
         throw(ErrorException("Found non-unique capture keys in query"))
