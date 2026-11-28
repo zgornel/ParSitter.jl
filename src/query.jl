@@ -100,11 +100,11 @@ AbstractTrees.children(se::TreeQueryExpr) = se.children
 """
     build_tq_tree(t::Tuple)
 
-Build a tree query expression tree out of a nested tuple:
-the assumption is that the first element of each tuple is the
-head of the expression, the rest are children.
+Build a tree query expression tree out of tuples or scalars. It uses
+S-expression semantics: the first element is the head of the expression,
+the rest are children.
 """
-build_tq_tree(v::T) where {T} = TreeQueryExpr(v, TreeQueryExpr[])
+build_tq_tree(v::T) where {T} = TreeQueryExpr(v, TreeQueryExpr[])  # scalar case
 build_tq_tree(t::TreeQueryExpr) = t
 build_tq_tree(t::Tuple) = begin
     if length(t) == 1
@@ -117,32 +117,45 @@ build_tq_tree(t::Tuple) = begin
 end
 
 """
-Convert a generic tree structure `t::S` to a `TreeQueryExpr`. The node value is returned
-by `nodevalue` and children of the node returned by `children`.
+Convert a generic Tuple tree structure `t::Tuple` to a `TreeQueryExpr`.
+By default it uses AbstractTrees.jl semantics: the value of a node is all of the subtree.
+The node value is returned by `nodevalue` and children of the node returned by `children`.
 """
 Base.convert(
     ::Type{TreeQueryExpr},
-    t::S;
+    t::T;
     nodevalue = AbstractTrees.nodevalue,
     children = AbstractTrees.children
-) where {S} = begin
-    c = children(t)
+) where {T <: Tuple} = _convert_to_tq_expr(t; nodevalue, children)
+
+"""
+Base conversion method to `TreeQueryExpr`: it converts any value to a tree query expression. Supports passing
+`nodevalue` and `children` for custom node processing semantics. It is more generic than `build_tq_tree` which
+is intended to work only with `Tuple` inputs.
+"""
+_convert_to_tq_expr(x::T; nodevalue = AbstractTrees.nodevalue, children = AbstractTrees.children) where {T} = begin
+    c = children(x)
     if length(c) > 0
-        return TreeQueryExpr(nodevalue(t), TreeQueryExpr[Base.convert(TreeQueryExpr, ci; nodevalue) for ci in c])
+        return TreeQueryExpr(nodevalue(x), TreeQueryExpr[_convert_to_tq_expr(ci; nodevalue, children) for ci in c])
     else # length(c) == 0
-        return TreeQueryExpr(nodevalue(t), TreeQueryExpr[])
+        return TreeQueryExpr(nodevalue(x), TreeQueryExpr[])
     end
 end
+
+"""
+Convert from `TreeQueryExpr` to `TreeQueryExpr`: returns input.
+"""
+Base.convert(::Type{TreeQueryExpr}, x::TreeQueryExpr) = x
 
 """
 Convert from a tree-like object to a Tuple.
 """
 Base.convert(
     ::Type{Tuple},
-    t::S;
+    t::T;
     nodevalue = AbstractTrees.nodevalue,  # note: this is apparently not used
     children = AbstractTrees.children     # and the default AbstractTrees.nodevalue is used
-) where {S <: Union{Tuple, TreeQueryExpr}} = begin
+) where {T <: TreeQueryExpr} = begin
     _destructure(t) = ifelse(length(t) == 1, first(t), t)
     c = children(t)
     if length(c) > 1
@@ -154,7 +167,7 @@ Base.convert(
     end
 end
 
-Base.convert(::Type{Tuple}, t::S) where {S <: Tuple} = t  # Fix from Aqua.jl
+Base.convert(::Type{Tuple}, t::T) where {T <: Tuple} = t  # Fix from Aqua.jl
 
 
 """
@@ -444,7 +457,7 @@ function query(
     if match_type ∉ [:strict, :nonstrict, :speculative]
         throw(ArgumentError("Unknown match type. Supported: ':strict', ':nonstrict', ':speculative'"))
     end
-    check_tq_tree(query_tree)
+    check_tq_tree(query_tree; is_capture_node)
     # Traverse & match
     matches = []
     for tn in PreOrderDFS(target_tree)

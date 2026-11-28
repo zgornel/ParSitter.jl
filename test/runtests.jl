@@ -2,6 +2,7 @@ using Test
 using Logging
 using ParSitter
 using DataStructures
+using AbstractTrees
 
 global_logger(ConsoleLogger(stdout, Logging.Error))  # supress test warnings
 
