@@ -1,5 +1,4 @@
 using AbstractTrees, EzXML
-using Revise
 using ParSitter
 
 _R_file = (ParSitter.File(abspath(expanduser("~/vub/code/aivet/notes/extracted_code.r"))), "r")
