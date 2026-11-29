@@ -58,4 +58,22 @@ test_dir = abspath(dirname(@__FILE__))
             @test !parsed.has_errors
         end
     end
+
+    @testset "syntax errors keep the recovered tree" begin
+        src = """
+        def ok():
+            return 1
+
+        def (:
+            return 2
+        """
+        parsed = parse(Code(src), "python")
+        @test parsed.has_errors
+        @test occursin("function_definition", parsed.parsed)
+        @test occursin("<ERROR", parsed.parsed)
+        doc = ParSitter.build_xml_tree(parsed)
+        names = [n.name for n in AbstractTrees.PreOrderDFS(doc.root)]
+        @test "function_definition" in names
+        @test "ERROR" in names
+    end
 end

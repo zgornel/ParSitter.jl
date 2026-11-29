@@ -42,7 +42,9 @@ end
         has_errors::Bool
     end
 
-Parsing result object. It is returned from parsing `::Code` and `::File objects.`
+Parsing result object. It is returned from parsing `::Code` and `::File` objects.
+`has_errors` is true when the source has a syntax error or the parser cannot run.
+`parsed` still holds the recovered XML tree when tree-sitter produced one.
 """
 struct ParseResult
     file::Union{Nothing, String}
@@ -98,6 +100,24 @@ function _make_parse_file_cmd(file::String, language::String)
     )
 end
 
+# tree-sitter prints the XML document and, on syntax errors, a trailing summary
+# line on stdout, then exits non-zero. Keep the document and drop the summary.
+function _extract_tree_sitter_xml(raw::AbstractString)
+    start_at = findfirst("<?xml", raw)
+    start_at === nothing && return ""
+    stop_at = findlast("</sources>", raw)
+    stop_at === nothing && return ""
+    return raw[first(start_at):last(stop_at)]
+end
+
+function _read_tree_sitter_xml(ts_cmd)
+    io = IOBuffer()
+    proc = run(pipeline(ignorestatus(ts_cmd), stdout = io))
+    xml = _extract_tree_sitter_xml(String(take!(io)))
+    has_errors = !success(proc) || occursin("<ERROR", xml)
+    return isempty(xml) ? ("", true) : (xml, has_errors)
+end
+
 _enable_escape_chars(code) = begin
     # "\n", "\t" in input code are treated as escape chars and not strings
     for ch in ["\\n" => '\n', "\\t" => '\t', "\\r" => '\r']
@@ -121,9 +141,10 @@ function _parse(code::String, language::String; escape_chars = false, print_code
     return mktemp() do tmp_path, io
         write(io, code)
         flush(io)
+        close(io)
         ts_cmd = _make_parse_file_cmd(tmp_path, language)  # reuse the existing file parser
         out, has_errors = try
-            read(ts_cmd, String), false
+            _read_tree_sitter_xml(ts_cmd)
         catch
             @warn "Could not parse code"
             "", true
@@ -156,7 +177,7 @@ function Base.parse(file::File, language::String)
     @debug "Parsing file @ $_file ..."
     ts_cmd = _make_parse_file_cmd(_file, language)
     out, has_errors = try
-        read(ts_cmd, String), false
+        _read_tree_sitter_xml(ts_cmd)
     catch
         @warn "Could not parse $_file"
         "", true
