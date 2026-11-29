@@ -175,14 +175,17 @@ function Base.parse(file::File, language::String)
     check_language(language, LANGUAGE_MAP)
     _file = abspath(file.name)
     @debug "Parsing file @ $_file ..."
-    ts_cmd = _make_parse_file_cmd(_file, language)
-    out, has_errors = try
-        _read_tree_sitter_xml(ts_cmd)
+    # tree-sitter copies the path into <source name="..."> without escaping.
+    # Read the file and parse a temporary copy so `&` or `"` in the path
+    # cannot make the XML document unreadable.
+    code = try
+        read(_file, String)
     catch
-        @warn "Could not parse $_file"
-        "", true
+        @warn "Could not read $_file"
+        return ParseResult(_file, "", true)
     end
-    return ParseResult(_file, out, has_errors)
+    parsed, has_errors = _parse(code, language)
+    return ParseResult(_file, parsed, has_errors)
 end
 
 """

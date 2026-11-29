@@ -1,4 +1,4 @@
-import ParSitter: LANGUAGE_MAP, parse, Code, Directory, ParseResult
+import ParSitter: LANGUAGE_MAP, parse, Code, Directory, File, ParseResult
 
 test_dir = abspath(dirname(@__FILE__))
 
@@ -89,5 +89,20 @@ test_dir = abspath(dirname(@__FILE__))
             if n.name == "string_content"
         ]
         @test any(c -> occursin("hello\nworld", c), contents)
+    end
+
+    @testset "file paths that are not valid XML attributes" begin
+        dir = mktempdir()
+        for name in ("a&b.py", "a\"b.py")
+            path = joinpath(dir, name)
+            write(path, "x = 1\n")
+            parsed = parse(File(path), "python")
+            @test !parsed.has_errors
+            @test parsed.file == abspath(path)
+            @test !isempty(parsed.parsed)
+            doc = ParSitter.build_xml_tree(parsed)
+            @test doc.root.name == "sources"
+        end
+        rm(dir; recursive = true)
     end
 end
