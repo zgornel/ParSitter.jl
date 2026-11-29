@@ -76,4 +76,18 @@ test_dir = abspath(dirname(@__FILE__))
         @test "function_definition" in names
         @test "ERROR" in names
     end
+
+    @testset "multiline token text keeps newlines" begin
+        src = "s = \"\"\"hello\nworld\"\"\"\n"
+        parsed = parse(Code(src), "python")
+        @test !parsed.has_errors
+        @test occursin("hello\nworld", parsed.parsed)
+        doc = ParSitter.build_xml_tree(parsed)
+        contents = [
+            n.content
+            for n in AbstractTrees.PreOrderDFS(doc.root)
+            if n.name == "string_content"
+        ]
+        @test any(c -> occursin("hello\nworld", c), contents)
+    end
 end

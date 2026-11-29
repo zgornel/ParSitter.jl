@@ -196,8 +196,7 @@ Builds an XML tree out of the XML output from tree-sitter.
 Internally, calls `EzXML.parsexml`.
 """
 function build_xml_tree(xmlstring::String)
-    tmp = replace(xmlstring, "\n" => "")
-    return EzXML.parsexml(tmp)
+    return EzXML.parsexml(xmlstring)
 end
 
 """

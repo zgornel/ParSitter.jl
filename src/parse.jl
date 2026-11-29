@@ -149,7 +149,7 @@ function _parse(code::String, language::String; escape_chars = false, print_code
             @warn "Could not parse code"
             "", true
         end
-        return replace(out, "\n" => ""), has_errors
+        return out, has_errors
     end
 end
 
@@ -182,7 +182,7 @@ function Base.parse(file::File, language::String)
         @warn "Could not parse $_file"
         "", true
     end
-    return ParseResult(_file, replace(out, "\n" => ""), has_errors)
+    return ParseResult(_file, out, has_errors)
 end
 
 """
