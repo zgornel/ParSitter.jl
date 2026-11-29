@@ -480,24 +480,29 @@ end
 
 """
 Function that returns captured values from a query. If the key does not
-exist `nothing` is returned.
+exist `nothing` is returned. Every value stored under `key` is returned:
+`:strict` and `:nonstrict` matching can record more than one value for one key.
 """
 get_capture(qr::AbstractVector, key) = begin
     qrf = filter(first, qr)  # get only matched queries
     result = []
     for qri in qrf
         r = get_capture(qri, key)
-        !isnothing(r) && push!(result, r)
+        r === nothing && continue
+        # Several values from one match come back as a vector. A captured
+        # string is not an AbstractVector of captures.
+        if r isa AbstractVector
+            append!(result, r)
+        else
+            push!(result, r)
+        end
     end
-    ifelse(!isempty(result), result, nothing)
+    return isempty(result) ? nothing : result
 end
 
 get_capture(qr::Tuple, key) = begin
     _, captures, _ = qr
     values = get(captures, key, nothing)
-    values == nothing && return nothing
-    if values isa Vector && length(values) > 1
-        throw(ErrorException("Ambiguous capture, more than 1 match for key \"$key\""))
-    end
-    return first(value for value in values)
+    values === nothing && return nothing
+    return length(values) == 1 ? first(values) : values
 end

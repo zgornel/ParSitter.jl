@@ -167,6 +167,28 @@ __get_node_content(node::EzXML.Node, language) = begin
     return node_content
 end
 
+function _is_symbol_node(node, symbol_map, language)
+    node.name ∈ get(SKIP_CONTENT_TS_TYPES, language, []) && return false
+    return haskey(symbol_map, __get_node_content(node, language))
+end
+
+# True when a descendant carries this same placeholder. A wrapper such as an
+# expression statement has the same text as its identifier child. Types that
+# capture the whole subtree (SKIP_CHILDREN_TYPES) stay on the outer node, so
+# an argument list is not collapsed onto the identifier inside it.
+function _same_key_descendant(node, key, symbol_map, language)
+    for child in children(node)
+        if _is_symbol_node(child, symbol_map, language) &&
+                __get_node_content(child, language) == key
+            return true
+        end
+        if _same_key_descendant(child, key, symbol_map, language)
+            return true
+        end
+    end
+    return false
+end
+
 """
 Function that transforms an XML tree into a `TreeQueryExpr` based on the
 information from symbol mappings. Returns a `TreeQueryExpr{TreeQueryNode}`.
@@ -176,8 +198,15 @@ function _xml_node_to_tqexpr(node, symbol_map, language)
     node_content = __get_node_content(node, language)
     node_value = node_content
     skip_children = false
-    if node_content in keys(symbol_map) && node_type ∉ get(SKIP_CONTENT_TS_TYPES, language, [])
+    capture_type = nothing
+    is_capturable = false
+    symbol_here = _is_symbol_node(node, symbol_map, language)
+    if symbol_here
         capture_type, is_capturable = symbol_map[node_content]
+        symbol_here = capture_type in get(SKIP_CHILDREN_TYPES, language, []) ||
+            !_same_key_descendant(node, node_content, symbol_map, language)
+    end
+    if symbol_here
         # Handling of nodes whose children will be skipped
         # i.e. whole tree will be captured
         if capture_type in get(SKIP_CHILDREN_TYPES, language, [])

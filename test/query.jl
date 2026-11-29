@@ -779,3 +779,11 @@ end
         end
     end
 end
+
+@testset "get_capture returns every value for a key" begin
+    captures = MultiDict("v" => 4, "v" => -4)
+    results = [(true, captures, nothing)]
+    @test sort(get_capture(results, "v")) == [-4, 4]
+    @test get_capture(results, "missing") === nothing
+    @test get_capture([(false, captures, nothing)], "v") === nothing
+end
