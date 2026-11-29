@@ -66,6 +66,16 @@ const DEFAULT_STR_CHAR = "\""
 const RAND_STR_LEN = 10
 const FAILSAFE_STR = "string_failsafe"
 
+# Words that must stay put so a stand-in snippet still parses.
+# The unique suffix is attached to the first other identifier.
+const _HOLE_KEYWORDS = Set{String}(
+    [
+        "def", "pass", "function", "end", "void", "int", "return",
+        "class", "if", "else", "elif", "for", "while",
+        "True", "False", "TRUE", "FALSE",
+    ]
+)
+
 function _inquote_string_value(input_string, language)
     str_char = get(STRING_DELIMS, language, DEFAULT_STR_CHAR)
     _c = FAILSAFE_STR
@@ -100,7 +110,7 @@ function _generate_name(capture_name, capture_type, language)
         elseif capture_type == "STRING"
             return _inquote_string_value(lang_replacements[capture_type], language)
         else
-            return lang_replacements[capture_type] * "_" * randstring(RAND_STR_LEN)
+            return _uniquify_hole(lang_replacements[capture_type])
         end
     else
         if capture_type == "COMMENT"
@@ -116,6 +126,29 @@ function _generate_name(capture_name, capture_type, language)
             return capture_name * "_" * randstring(RAND_STR_LEN)
         end
     end
+end
+
+"""
+Make an unnamed stand-in unique without changing its parse.
+
+A single token keeps a suffix (`var` -> `var_ab12...`). A snippet with
+whitespace or brackets gets that suffix on its first non-keyword
+identifier (`def f(): pass` -> `def f_ab12...(): pass`). Appending the
+suffix to the whole snippet produces source tree-sitter rejects, such as
+`function f() end_ab12...`.
+"""
+function _uniquify_hole(template::AbstractString)
+    suffix = "_" * randstring(RAND_STR_LEN)
+    if !occursin(r"[\s()\[\]{}]", template)
+        return template * suffix
+    end
+    for m in eachmatch(r"[A-Za-z_][A-Za-z0-9_]*", template)
+        m.match in _HOLE_KEYWORDS && continue
+        start = m.offset
+        stop = start + ncodeunits(m.match) - 1
+        return template[1:(start - 1)] * m.match * suffix * template[(stop + 1):end]
+    end
+    return template * suffix
 end
 
 
@@ -207,9 +240,10 @@ function _xml_node_to_tqexpr(node, symbol_map, language)
             !_same_key_descendant(node, node_content, symbol_map, language)
     end
     if symbol_here
-        # Handling of nodes whose children will be skipped
-        # i.e. whole tree will be captured
-        if capture_type in get(SKIP_CHILDREN_TYPES, language, [])
+        # Whole-subtree types, and non-capturing holes, match this node only.
+        # Stand-in tokens such as the generated identifier are not constraints.
+        # Named captures still keep their children.
+        if capture_type in get(SKIP_CHILDREN_TYPES, language, []) || !is_capturable
             skip_children = true
         end
         # Handling of nodes whose tree-sitter type will be preserved.
@@ -302,7 +336,9 @@ function parse_code_snippet_to_query(
             custom_replacements
         )
         transformed_code = replace(transformed_code, original => replacement)
-        push!(symbol_map, replacement => (capture_type, is_capturable))
+        # Node text is compared with whitespace removed, so the key is too.
+        symbol_key = replace(replacement, r"\s" => "")
+        push!(symbol_map, symbol_key => (capture_type, is_capturable))
     end
     # step 3: parse code with treesitter
     _tree = try
