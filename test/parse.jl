@@ -1,16 +1,16 @@
-import ParSitter: LANGUAGE_MAP, parse, Code, Directory, File, ParseResult
+import ParSitter: LANGUAGES, parse, Code, Directory, File, ParseResult
 
 test_dir = abspath(dirname(@__FILE__))
 
 @testset "parser" begin
-    for (language, ts_language) in LANGUAGE_MAP
+    for language in LANGUAGES
         @test ParSitter._make_parse_file_cmd("", language) isa Base.AbstractCmd
     end
 
     @test ParSitter._enable_escape_chars("\\na\\tb\\rc") == "\na\tb\rc"
 
     @testset "parsing of Directory & File" begin
-        for language in keys(LANGUAGE_MAP)
+        for language in LANGUAGES
             language_dir = joinpath(test_dir, "code", language)
             parsed = parse(Directory(language_dir), language)
             @test parsed isa Vector{ParseResult}   # parsing command executed and returned
@@ -32,7 +32,7 @@ test_dir = abspath(dirname(@__FILE__))
             "c_sharp" => "hello_world.cs",
             "r" => "r_snippet_lm.r"
         )
-        for language in keys(LANGUAGE_MAP)
+        for language in LANGUAGES
             language_dir = joinpath(test_dir, "code", language)
             file_path = joinpath(language_dir, FILE_MAP[language])
             # String

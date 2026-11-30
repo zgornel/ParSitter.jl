@@ -1,9 +1,9 @@
 using TOML
 
 """
-Map from internal language names to `tree-sitter` compatible scopes.
+ParSitter languages.
 """
-const LANGUAGE_MAP = Dict{String, String}()
+const LANGUAGES = Set{String}()
 
 """
 Supported file extensions for the languages.
@@ -47,7 +47,7 @@ const SKIP_CONTENT_TS_TYPES = Dict{String, Vector{String}}()
 
 """
 Reads the contents of `language_directory` and populates the constants:
- - `LANGUAGE_MAP`: maps ParSitter language names to tree-sitter scope names,
+ - `LANGUAGES`: lists ParSitter language names
  - `FILE_EXTENSIONS`: maps ParSitter language names to file extensions,
  - `DEFAULT_TYPE_REPLACEMENTS`: indicates language-specific values for types in query generation
  - `STRING_DELIMS`: indicates language-specific string delimiters
@@ -81,7 +81,6 @@ function populate!(
                 # Read file contents into variables
                 is_enabled = get(contents, "enabled", false)
                 _parsitter_name = get(contents, "parsitter-name", nothing)
-                _tree_sitter_scope = get(contents, "tree-sitter-scope", nothing)
                 _file_extensions = get(contents, "file-extensions", nothing)
                 _type_replacements = get(contents, "type-replacements", nothing)
                 _string_delims = get(contents, "string-delim", nothing)
@@ -91,7 +90,6 @@ function populate!(
                 _skip_content_ts_types = get(contents, "skip-content-ts-types", nothing)
                 # Checks of the fields presence
                 @assert !isnothing(_parsitter_name) "Missing \"parsitter-name\" field @$file"
-                @assert !isnothing(_tree_sitter_scope) "Missing \"tree-sitter-scope\" field @$file"
                 @assert !isnothing(_file_extensions) "Missing \"file-extensions\" field @$file"
                 @assert !isnothing(_type_replacements) "Missing \"type-replacements\" field @$file"
                 @assert !isnothing(_string_delims) "Missing \"string-delim\" field @$file"
@@ -104,7 +102,7 @@ function populate!(
                 @assert !isempty(_type_replacements) "Empty \"type-replacements\" value @$file"
                 # Fill in the globals
                 if is_enabled
-                    push!(language_map, _parsitter_name => _tree_sitter_scope)
+                    push!(language_map, _parsitter_name)
                     push!(all_file_extensions, _parsitter_name => _file_extensions)
                     push!(default_type_replacements, _parsitter_name => _type_replacements)
                     push!(string_delims, _parsitter_name => _string_delims)

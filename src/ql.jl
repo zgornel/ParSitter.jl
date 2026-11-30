@@ -13,7 +13,8 @@ module QueryLanguage
 
 import Base.Regex
 import ..ParSitter
-import ..ParSitter: TreeQueryNode, DEFAULT_TYPE_REPLACEMENTS,
+import ..ParSitter: TreeQueryExpr, TreeQueryNode,
+    LANGUAGES, DEFAULT_TYPE_REPLACEMENTS,
     STRING_DELIMS, SKIP_CHILDREN_TYPES,
     OVERRIDE_TYPES, KEEP_CONTENT_TS_TYPES, SKIP_CONTENT_TS_TYPES
 using Random
@@ -318,7 +319,7 @@ function parse_code_snippet_to_query(
         custom_replacements::Dict = Dict()
     )
     # Validate language
-    valid_languages = collect(keys(ParSitter.LANGUAGE_MAP))
+    valid_languages = LANGUAGES
     if language ∉ valid_languages
         error("Unsupported language: $language. Supported: $valid_languages")
     end

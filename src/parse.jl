@@ -55,8 +55,10 @@ end
 """
 Checks that a language is available.
 """
-function check_language(language, lang_map)
-    return @assert language in keys(lang_map) "Unrecognized language $language, exiting..."
+function check_language(language, languages)
+    return if !in(language, languages)
+        throw(ArgumentError("Unrecognized language $language, exiting..."))
+    end
 end
 
 """
@@ -64,7 +66,7 @@ Get a list of language names, as defined in the `parsitter_name` field of the
 `<language>.toml` ParSitter language map file. It represents the name of the
 language in ParSitter.
 """
-_tree_sitter_language_names() = collect(keys(LANGUAGE_MAP))
+_tree_sitter_language_names() = LANGUAGES
 
 _shared_lib_ext() = Sys.iswindows() ? "dll" : Sys.isapple() ? "dylib" : "so"
 
@@ -134,7 +136,7 @@ used. Use `escape_chars=true` if the code contains explicitly the `\n`, `\t`
 and `\r` characters. If `print_code` is `true` it will print the code.
 """
 function _parse(code::String, language::String; escape_chars = false, print_code = false)
-    check_language(language, LANGUAGE_MAP)
+    check_language(language, _tree_sitter_language_names())
     escape_chars && (code = _enable_escape_chars(code))
     print_code && println("---\n$code\n---\n")
 
@@ -172,7 +174,7 @@ Parsing function for `::File` objects. Reads the content of the file, sends
 it to tree-sitter for parsing and returns a `ParseResult` with  parse results.
 """
 function Base.parse(file::File, language::String)
-    check_language(language, LANGUAGE_MAP)
+    check_language(language, _tree_sitter_language_names())
     _file = abspath(file.name)
     @debug "Parsing file @ $_file ..."
     # tree-sitter copies the path into <source name="..."> without escaping.
