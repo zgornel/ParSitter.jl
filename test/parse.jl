@@ -85,8 +85,8 @@ test_dir = abspath(dirname(@__FILE__))
         doc = ParSitter.build_xml_tree(parsed)
         contents = [
             n.content
-            for n in AbstractTrees.PreOrderDFS(doc.root)
-            if n.name == "string_content"
+                for n in AbstractTrees.PreOrderDFS(doc.root)
+                if n.name == "string_content"
         ]
         @test any(c -> occursin("hello\nworld", c), contents)
     end
