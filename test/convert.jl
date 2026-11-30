@@ -1,10 +1,12 @@
 @testset "Base.convert overloads" begin
     @testset "Iterable/Tuple -> TreeQueryExpr" begin
-        TS = [(1,), (1,2), (1,2,(3,4)), (1,2,(3,(4,5),(6,7),8))]
+        TS = [(1,), (1, 2), (1, 2, (3, 4)), (1, 2, (3, (4, 5), (6, 7), 8))]
         for t in TS
-            @test convert(ParSitter.TreeQueryExpr, t;   # force S-expression semantics through
-                          nodevalue=n->n[1],            # nodevalue and children
-                          children=n->AbstractTrees.children(n)[2:end]) == build_tq_tree(t)
+            @test convert(
+                ParSitter.TreeQueryExpr, t;   # force S-expression semantics through
+                nodevalue = n -> n[1],            # nodevalue and children
+                children = n -> AbstractTrees.children(n)[2:end]
+            ) == build_tq_tree(t)
         end
     end
     @testset "TreeQueryExpr -> Tuple" begin

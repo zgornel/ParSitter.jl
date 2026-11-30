@@ -1,16 +1,16 @@
-import ParSitter: LANGUAGE_MAP, parse, Code, Directory, ParseResult
+import ParSitter: LANGUAGES, parse, Code, Directory, File, ParseResult
 
 test_dir = abspath(dirname(@__FILE__))
 
 @testset "parser" begin
-    for (language, ts_language) in LANGUAGE_MAP
+    for language in LANGUAGES
         @test ParSitter._make_parse_file_cmd("", language) isa Base.AbstractCmd
     end
 
     @test ParSitter._enable_escape_chars("\\na\\tb\\rc") == "\na\tb\rc"
 
     @testset "parsing of Directory & File" begin
-        for language in keys(LANGUAGE_MAP)
+        for language in LANGUAGES
             language_dir = joinpath(test_dir, "code", language)
             parsed = parse(Directory(language_dir), language)
             @test parsed isa Vector{ParseResult}   # parsing command executed and returned
@@ -32,7 +32,7 @@ test_dir = abspath(dirname(@__FILE__))
             "c_sharp" => "hello_world.cs",
             "r" => "r_snippet_lm.r"
         )
-        for language in keys(LANGUAGE_MAP)
+        for language in LANGUAGES
             language_dir = joinpath(test_dir, "code", language)
             file_path = joinpath(language_dir, FILE_MAP[language])
             # String
@@ -57,5 +57,54 @@ test_dir = abspath(dirname(@__FILE__))
             @test !isempty(parsed.parsed)   # contents were parsed
             @test !parsed.has_errors
         end
+    end
+
+    @testset "syntax errors keep the recovered tree" begin
+        src = """
+        def ok():
+            return 1
+
+        def (:
+            return 2
+        """
+        parsed = parse(Code(src), "python")
+        @test parsed.has_errors
+        @test occursin("function_definition", parsed.parsed)
+        @test occursin("<ERROR", parsed.parsed)
+        doc = ParSitter.build_xml_tree(parsed)
+        names = [n.name for n in AbstractTrees.PreOrderDFS(doc.root)]
+        @test "function_definition" in names
+        @test "ERROR" in names
+    end
+
+    @testset "multiline token text keeps newlines" begin
+        src = "s = \"\"\"hello\nworld\"\"\"\n"
+        parsed = parse(Code(src), "python")
+        @test !parsed.has_errors
+        @test occursin("hello\nworld", parsed.parsed)
+        doc = ParSitter.build_xml_tree(parsed)
+        contents = [
+            n.content
+                for n in AbstractTrees.PreOrderDFS(doc.root)
+                if n.name == "string_content"
+        ]
+        @test any(c -> occursin("hello\nworld", c), contents)
+    end
+
+    @testset "file paths that are not valid XML attributes" begin
+        # "a\"b.py" fails on Windows
+        filenames = Sys.iswindows() ? ("a&b.py",) : ("a&b.py", "a\"b.py")
+        dir = mktempdir()
+        for name in filenames
+            path = joinpath(dir, name)
+            write(path, "x = 1\n")
+            parsed = parse(File(path), "python")
+            @test !parsed.has_errors
+            @test parsed.file == abspath(path)
+            @test !isempty(parsed.parsed)
+            doc = ParSitter.build_xml_tree(parsed)
+            @test doc.root.name == "sources"
+        end
+        rm(dir; recursive = true)
     end
 end

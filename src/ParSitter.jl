@@ -14,7 +14,7 @@ using Reexport
 function __init__()
     language_directory = joinpath(artifact"parsitter-language-map", "languages")
     return populate!(
-        LANGUAGE_MAP,
+        LANGUAGES,
         FILE_EXTENSIONS,
         DEFAULT_TYPE_REPLACEMENTS,
         STRING_DELIMS,
