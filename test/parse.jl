@@ -92,8 +92,10 @@ test_dir = abspath(dirname(@__FILE__))
     end
 
     @testset "file paths that are not valid XML attributes" begin
+        # "a\"b.py" fails on Windows
+        filenames = Sys.iswindows() ? ("a&b.py",) : ("a&b.py", "a\"b.py")
         dir = mktempdir()
-        for name in ("a&b.py", "a\"b.py")
+        for name in filenames
             path = joinpath(dir, name)
             write(path, "x = 1\n")
             parsed = parse(File(path), "python")
