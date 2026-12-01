@@ -16,7 +16,8 @@ import ..ParSitter
 import ..ParSitter: TreeQueryExpr, TreeQueryNode,
     LANGUAGES, DEFAULT_TYPE_REPLACEMENTS,
     STRING_DELIMS, SKIP_CHILDREN_TYPES,
-    OVERRIDE_TYPES, KEEP_CONTENT_TS_TYPES, SKIP_CONTENT_TS_TYPES
+    OVERRIDE_TYPES, KEEP_CONTENT_TS_TYPES, SKIP_CONTENT_TS_TYPES,
+    DEFAULT_CAPTURE_SYM
 using Random
 using EzXML
 using AbstractTrees
@@ -249,7 +250,7 @@ function _xml_node_to_tqexpr(node, symbol_map, language)
         end
         # Handling of nodes whose tree-sitter type will be preserved.
         # This is the case when the type of value inserted in the generated
-        # code does not match the expectd tree-sitter query node type
+        # code does not match the expected tree-sitter query node type
         node_type = get(get(OVERRIDE_TYPES, language, Dict()), capture_type, node_type)
         if is_capturable
             # We are dealing with an expression generated
@@ -260,7 +261,8 @@ function _xml_node_to_tqexpr(node, symbol_map, language)
             if capture_type == "STRING"
                 node_value = _dequote_string_value(node_value, language)
             end
-            node_value = "@" * replace(node_value, r"_.{10}$" => "")
+            removetrail_regex = Regex("_.{$RAND_STR_LEN}\$")
+            node_value = DEFAULT_CAPTURE_SYM * replace(node_value, removetrail_regex => "")
         else
             node_value = "*"
         end

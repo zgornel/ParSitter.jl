@@ -1,15 +1,17 @@
+import ParSitter: DEFAULT_CAPTURE_SYM
+
 # Define utiliy function for the types of trees and node captures used
 _capture_function(target_node) = target_node.head
 
 _target_tree_nodevalue(target_node) = string(target_node.head)
 
 _query_tree_nodevalue(query_node) =
-    ParSitter.is_capture_node(query_node).is_match ? split(query_node.head, "@")[1] : query_node.head
+    ParSitter.is_capture_node(query_node).is_match ? split(query_node.head, DEFAULT_CAPTURE_SYM)[1] : query_node.head
 
-# Functions that will always capture when reaching query nodes of the form: "@query_key"
+# Functions that will always capture when reaching query nodes of the form: "$(DEFAULT_CAPTURE_SYM)query_key"
 _capture_on_empty_query_value(tt, qt) =
     (
-    ParSitter.is_capture_node(qt; capture_sym = "@").is_match
+    ParSitter.is_capture_node(qt; capture_sym = DEFAULT_CAPTURE_SYM).is_match
         && isempty(_query_tree_nodevalue(qt))
 ) ||
     _query_tree_nodevalue(qt) == "*"
@@ -31,7 +33,7 @@ _capture_on_empty_query_value(tt, qt) =
             (1, 2)
         )
         query = ParSitter.build_tq_tree(
-            ("@v1", "@v2")
+            ("$(DEFAULT_CAPTURE_SYM)v1", "$(DEFAULT_CAPTURE_SYM)v2")
         )
         results = ParSitter.query(
             target,
@@ -56,7 +58,7 @@ _capture_on_empty_query_value(tt, qt) =
             (1, (2, 3, "3a"), (4, 5), 6)
         )
         query = ParSitter.build_tq_tree(
-            ("@v0", ("2", "@v2", "3a"))
+            ("$(DEFAULT_CAPTURE_SYM)v0", ("2", "$(DEFAULT_CAPTURE_SYM)v2", "3a"))
         )
         results = ParSitter.query(
             target,
@@ -109,7 +111,7 @@ _capture_on_empty_query_value(tt, qt) =
             (1, 2, 3, (4, 2, 6, (1, 2, 1)), ("v0", 2, "v2"))
         )
         query = ParSitter.build_tq_tree(
-            ("@v0", "2", "@v2")
+            ("$(DEFAULT_CAPTURE_SYM)v0", "2", "$(DEFAULT_CAPTURE_SYM)v2")
         )
         results = ParSitter.query(
             target,
@@ -199,7 +201,7 @@ _capture_on_empty_query_value(tt, qt) =
             ("r", "a", "b", "x", ("f1", "1"), "x2", ("f2", "2"))
         )
         query = ParSitter.build_tq_tree(
-            ("r", "@X", "f1", "@F")
+            ("r", "$(DEFAULT_CAPTURE_SYM)X", "f1", "$(DEFAULT_CAPTURE_SYM)F")
         )
         results = ParSitter.query(
             target,
@@ -243,7 +245,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("@v1", "@v2")
+            ("$(DEFAULT_CAPTURE_SYM)v1", "$(DEFAULT_CAPTURE_SYM)v2")
         )
         results = ParSitter.query(
             target,
@@ -290,7 +292,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("@v1", ("@v2", "@v3"))
+            ("$(DEFAULT_CAPTURE_SYM)v1", ("$(DEFAULT_CAPTURE_SYM)v2", "$(DEFAULT_CAPTURE_SYM)v3"))
         )
         results = ParSitter.query(
             target,
@@ -341,7 +343,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("@v1", ("3", ("@v3", "5")))
+            ("$(DEFAULT_CAPTURE_SYM)v1", ("3", ("$(DEFAULT_CAPTURE_SYM)v3", "5")))
         )
         results = ParSitter.query(
             target,
@@ -384,7 +386,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("@v1", ("@v2", "4", "5"))
+            ("$(DEFAULT_CAPTURE_SYM)v1", ("$(DEFAULT_CAPTURE_SYM)v2", "4", "5"))
         )
         results = ParSitter.query(
             target,
@@ -419,7 +421,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("1", ("-3", "*"), ("3", ("*", "@v")))
+            ("1", ("-3", "*"), ("3", ("*", "$(DEFAULT_CAPTURE_SYM)v")))
         )
         results = ParSitter.query(
             target,
@@ -461,7 +463,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("*", ("*", "*"), ("*", ("@v")))
+            ("*", ("*", "*"), ("*", ("$(DEFAULT_CAPTURE_SYM)v")))
         )
         results = ParSitter.query(
             target,
@@ -506,7 +508,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("@v1", "@v2")
+            ("$(DEFAULT_CAPTURE_SYM)v1", "$(DEFAULT_CAPTURE_SYM)v2")
         )
         results = ParSitter.query(
             target,
@@ -553,7 +555,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("@v1", ("@v2", "@v3"))
+            ("$(DEFAULT_CAPTURE_SYM)v1", ("$(DEFAULT_CAPTURE_SYM)v2", "$(DEFAULT_CAPTURE_SYM)v3"))
         )
         results = ParSitter.query(
             target,
@@ -599,7 +601,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("@v1", ("3", ("@v3", "5")))
+            ("$(DEFAULT_CAPTURE_SYM)v1", ("3", ("$(DEFAULT_CAPTURE_SYM)v3", "5")))
         )
         results = ParSitter.query(
             target,
@@ -642,7 +644,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("@v1", ("@v2", "4", "5"))
+            ("$(DEFAULT_CAPTURE_SYM)v1", ("$(DEFAULT_CAPTURE_SYM)v2", "4", "5"))
         )
         results = ParSitter.query(
             target,
@@ -677,7 +679,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("1", ("-3", "*"), ("3", ("*", "@v")))
+            ("1", ("-3", "*"), ("3", ("*", "$(DEFAULT_CAPTURE_SYM)v")))
         )
         results = ParSitter.query(
             target,
@@ -719,7 +721,7 @@ end
             (1, 2, (3, (4, 5)), (-3, -4))
         )
         query = ParSitter.build_tq_tree(
-            ("*", ("*", "*"), ("*", ("@v")))
+            ("*", ("*", "*"), ("*", ("$(DEFAULT_CAPTURE_SYM)v")))
         )
         results = ParSitter.query(
             target,
@@ -757,7 +759,7 @@ end
             ("r", ("f", "1"), ("f", "2"))
         )
         query = ParSitter.build_tq_tree(
-            ("r", ("f@F", "2@G"))
+            ("r", ("f$(DEFAULT_CAPTURE_SYM)F", "2$(DEFAULT_CAPTURE_SYM)G"))
         )
         results = ParSitter.query(
             target,

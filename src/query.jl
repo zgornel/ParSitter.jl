@@ -4,6 +4,9 @@ using Combinatorics
 using DataStructures
 using AutoHashEquals
 
+#const DEFAULT_CAPTURE_SYM = "♋"
+const DEFAULT_CAPTURE_SYM = "@"
+
 _strip_spaces(text; maxlen = 80) = begin
     _txt = replace(text, r"[\s]+" => " ")
     return first(_txt, maxlen)
@@ -205,11 +208,6 @@ end
 Builds an XML tree out of the parsing results contained in a `::ParseResult` object.
 """
 build_xml_tree(parse_output::ParseResult) = build_xml_tree(parse_output.parsed)
-
-
-const DEFAULT_CAPTURE_SYM = "@"
-#const CAPTURE_REGEX = Regex("[.]*$(DEFAULT_CAPTURE_SYM)[.]*")
-
 
 """
     is_capture_node(n; capture_sym=DEFAULT_CAPTURE_SYM)

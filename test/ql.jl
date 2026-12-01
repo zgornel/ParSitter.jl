@@ -1,9 +1,11 @@
+import ParSitter: DEFAULT_CAPTURE_SYM
+
 _capture_nodes(expr) = begin
     found = Tuple{String, String}[]
     for n in AbstractTrees.PreOrderDFS(expr)
         head = n.head
         head isa ParSitter.TreeQueryNode || continue
-        startswith(head.value, "@") && push!(found, (head.value, something(head.type, "")))
+        startswith(head.value, "$DEFAULT_CAPTURE_SYM") && push!(found, (head.value, something(head.type, "")))
     end
     return found
 end
@@ -24,10 +26,10 @@ _no_literal_suffix(nodes) = !any(n -> occursin(r"_[A-Za-z0-9]{10}", n[1]), nodes
 @testset "QueryLanguage" begin
     @testset "query generation captures the deepest node only" begin
         query, _, _ = parse_code_snippet_to_query("{{x::IDENTIFIER}}", "python")
-        @test _capture_nodes(query) == [("@x", "identifier")]
+        @test _capture_nodes(query) == [("$(DEFAULT_CAPTURE_SYM)x", "identifier")]
 
         query, _, _ = parse_code_snippet_to_query("{{s::STRING}}", "python")
-        @test _capture_nodes(query) == [("@s", "string")]
+        @test _capture_nodes(query) == [("$(DEFAULT_CAPTURE_SYM)s", "string")]
     end
 
     @testset "unnamed multi-token placeholders become wildcards" begin
