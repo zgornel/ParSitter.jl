@@ -64,6 +64,48 @@ AbstractTrees.parent(t::EzXML.Node) = t.parentnode
 AbstractTrees.nextsibling(t::EzXML.Node) = EzXML.nextelement(t)
 AbstractTrees.prevsibling(t::EzXML.Node) = EzXML.prevelement(t)
 
+# One query walks the same nodes many times. Remember children, heights, and
+# node values for that walk so each node is prepared once.
+struct _MatchMemo
+    children::Dict{UInt, Any}
+    height::Dict{UInt, Int}
+    target_value::Dict{UInt, Any}
+    query_value::Dict{UInt, Any}
+end
+
+_MatchMemo() = _MatchMemo(
+    Dict{UInt, Any}(),
+    Dict{UInt, Int}(),
+    Dict{UInt, Any}(),
+    Dict{UInt, Any}(),
+)
+
+function _memo_children(node, memo::_MatchMemo)
+    id = objectid(node)
+    haskey(memo.children, id) && return memo.children[id]
+    ch = children(node)
+    ch isa AbstractVector || (ch = collect(ch))
+    memo.children[id] = ch
+    return ch
+end
+
+function _memo_height(node, memo::_MatchMemo)
+    id = objectid(node)
+    haskey(memo.height, id) && return memo.height[id]
+    ks = _memo_children(node, memo)
+    h = isempty(ks) ? 0 : 1 + maximum(_memo_height(k, memo) for k in ks)
+    memo.height[id] = h
+    return h
+end
+
+function _memo_value(slot::Dict{UInt, Any}, node, f)
+    id = objectid(node)
+    haskey(slot, id) && return slot[id]
+    value = f(node)
+    slot[id] = value
+    return value
+end
+
 
 # AbstractTrees interface for Tuple-based S-expressions (query trees)
 """
@@ -305,18 +347,25 @@ function match_tree(
         query_tree_nodevalue = AbstractTrees.nodevalue,
         capture_function = AbstractTrees.nodevalue,
         node_comparison_yields_true = (args...) -> false,
-        node_equality_function = Base.isequal
+        node_equality_function = Base.isequal,
+        _memo = nothing,
     )
     # Checks
     if match_type ∉ [:strict, :nonstrict, :speculative]
         throw(ArgumentError("Unknown match type. Supported: ':strict', ':nonstrict', ':speculative'"))
     end
+    memo = _memo === nothing ? _MatchMemo() : _memo
 
-    # Initializations
-    c1 = children(target_tree)
-    c2 = children(query_tree)
-    n1 = target_tree_nodevalue(target_tree)
-    n2 = query_tree_nodevalue(query_tree)
+    # Repeated pairs show up across assignments and across the nodes `query` visits.
+    _hash = hash((objectid(target_tree), objectid(query_tree), match_type))
+    if haskey(match_cache, _hash)
+        return match_cache[_hash]..., target_tree
+    end
+
+    c1 = _memo_children(target_tree, memo)
+    c2 = _memo_children(query_tree, memo)
+    n1 = _memo_value(memo.target_value, target_tree, target_tree_nodevalue)
+    n2 = _memo_value(memo.query_value, query_tree, query_tree_nodevalue)
     is_capture_node_q, capture_key = is_capture_node(query_tree)
     is_capture_node_t, _ = is_capture_node(target_tree)
 
@@ -324,11 +373,26 @@ function match_tree(
     found::Bool = node_equality_function(n1, n2) ||
         node_comparison_yields_true(target_tree, query_tree)
 
-    # Check hashes, return if found
-    _hash = hash((objectid(target_tree), objectid(query_tree), match_type))
-    if _hash in keys(match_cache)
-        return match_cache[_hash]..., target_tree
+    # A failing root cannot be saved by its children. Skip that search.
+    if !found
+        match_cache[_hash] = (false, captured_symbols)
+        return false, captured_symbols, target_tree
     end
+
+    _child_call(target_node, query_node) = match_tree(
+        target_node,
+        query_node;
+        match_cache,
+        captured_symbols = MultiDict(),
+        match_type,
+        is_capture_node,
+        target_tree_nodevalue,
+        query_tree_nodevalue,
+        capture_function,
+        node_comparison_yields_true,
+        node_equality_function,
+        _memo = memo,
+    )
 
     # Start recursion
     if length(c1) == length(c2) == 0
@@ -338,115 +402,122 @@ function match_tree(
             else
                 # Add captured symbols only if node values match or the node comparison
                 # function yields a true value (i.e. for a global capture symbol or similar)
-                found && push!(captured_symbols, capture_key => capture_function(target_tree))
+                push!(captured_symbols, capture_key => capture_function(target_tree))
             end
         end
-        push!(match_cache, _hash => (found, captured_symbols))
+        match_cache[_hash] = (found, captured_symbols)
         return found, captured_symbols, target_tree
-    elseif length(c1) >= length(c2) && treeheight(c1) >= treeheight(c2)
+    elseif length(c1) >= length(c2) &&
+            _memo_height(target_tree, memo) >= _memo_height(query_tree, memo)
         if is_capture_node_q
             if is_capture_node_t
                 @warn "Illegal use of a capture node in the target tree, found at node $target_tree"
             else
-                found && push!(captured_symbols, capture_key => capture_function(target_tree))
+                push!(captured_symbols, capture_key => capture_function(target_tree))
             end
         end
-        if match_type ∈ (:strict, :nonstrict)
-            subtrees_found = Bool[]
-            _match_cache = Dict()
-            c1_candidate_idxs = if match_type == :strict
-                combinations(1:length(c1), length(c2))  # :strict branch (uses strict order of target subtrees)
-            else
-                permutations(1:length(c1), length(c2))   # :nonstrict branch (no order of target subtrees)
-            end
-            for idxs in c1_candidate_idxs
-                subtree_results = [
-                    match_tree(
-                            t, q;
-                            match_cache = _match_cache,
-                            captured_symbols = MultiDict(),
-                            match_type,
-                            is_capture_node,
-                            target_tree_nodevalue,
-                            query_tree_nodevalue,
-                            capture_function,
-                            node_comparison_yields_true,
-                            node_equality_function
-                        )
-                        for (t, q) in zip(c1[idxs], c2)
-                ]
-                # All sub-trees of a specific permutation must match
-                _found = all(first, subtree_results)
-                if _found
-                    for (_, subtree_captures, _) in subtree_results
-                        _merge_captures!(captured_symbols, subtree_captures)  # add matched symbols
-                    end
-                end
-                push!(subtrees_found, _found)  # store whether sub-tree permutation was found
-            end
-            # Resolve matching:
-            # - any of the matched sub-trees (from permutations will do)
-            # - logical AND is used to transmit finding recursively upwards
-            found &= any(subtrees_found)
+        n = length(c1)
+        k = length(c2)
+        if k == 0
+            children_found = true
         elseif match_type == :speculative
-            # Speculative matching: returns first match found.
-            # The search compares query nodes permutations against the target tree;
-            # the target tree is searched linearly and the search stops
-            # after the first match.
-            _match_cache = Dict()
-            subtrees_found = Bool[]
-            lenc2 = length(c2)
-            # search over all query nodes permutations
-            for idxs in permutations(1:length(c2))
-                c2_permutation = c2[idxs]
-                capture_vector = MultiDict[]        # accumulates captures
-                found_vector = Bool[]
-                qidx = 1
-                # search linearly over target tree nodes
-                for t in c1
-                    if qidx > lenc2
-                        break  # break if all query trees found
-                    end
-                    _found, subtree_captures, _ = match_tree(
-                        t, c2_permutation[qidx];
-                        match_cache = _match_cache,
-                        captured_symbols = MultiDict(),
-                        match_type = :speculative,
-                        is_capture_node,
-                        target_tree_nodevalue,
-                        query_tree_nodevalue,
-                        capture_function,
-                        node_comparison_yields_true,
-                        node_equality_function
-                    )
-                    push!(found_vector, _found)
-                    push!(capture_vector, subtree_captures)
-                    if _found
-                        qidx += 1
-                    end
-                end
-                if qidx > lenc2
-                    for (_found, _capture) in zip(found_vector, capture_vector)
-                        if _found
-                            _merge_captures!(captured_symbols, _capture)  # merge captures only if whole subtree matched
-                        end
-                    end
-                    push!(subtrees_found, true)
-                    break
-                else
-                    push!(subtrees_found, false)
-                end
-            end
-            found &= any(subtrees_found)
+            children_found = _speculative_children(
+                c1, c2, _child_call, captured_symbols,
+            )
         else
-            return false, captured_symbols, target_tree
+            # Every compatible assignment is still recorded, in lexicographic
+            # index order, because each one can contribute captures.
+            children_found = _assign_children!(
+                c1, c2, captured_symbols, match_type == :strict, _child_call,
+            )
         end
-        push!(match_cache, _hash => (found, captured_symbols))
+        found &= children_found
+        match_cache[_hash] = (found, captured_symbols)
         return found, captured_symbols, target_tree
     else
-        push!(match_cache, _hash => (false, captured_symbols))
+        match_cache[_hash] = (false, captured_symbols)
         return false, captured_symbols, target_tree
     end
+end
+
+# Assign query children to target children. `:strict` keeps target order.
+# Returns whether any full assignment matched.
+function _assign_children!(c1, c2, captured_symbols, ordered::Bool, child_call)
+    n = length(c1)
+    k = length(c2)
+    acc = Vector{Any}(undef, k)
+    used = falses(n)
+
+    function dfs(qi, start_i)
+        if qi > k
+            for caps in acc
+                _merge_captures!(captured_symbols, caps)
+            end
+            return true
+        end
+        found_any = false
+        if ordered
+            last_i = n - (k - qi)
+            for i in start_i:last_i
+                ok, caps, _ = child_call(c1[i], c2[qi])
+                ok || continue
+                acc[qi] = caps
+                found_any |= dfs(qi + 1, i + 1)
+            end
+        else
+            for i in 1:n
+                used[i] && continue
+                ok, caps, _ = child_call(c1[i], c2[qi])
+                ok || continue
+                used[i] = true
+                acc[qi] = caps
+                found_any |= dfs(qi + 1, 1)
+                used[i] = false
+            end
+        end
+        return found_any
+    end
+    return dfs(1, 1)
+end
+
+# `:speculative` keeps the first greedy placement of one query order.
+# If some query child matches no target child, no order can succeed.
+function _speculative_children(c1, c2, child_call, captured_symbols)
+    for qn in c2
+        placed = false
+        for tn in c1
+            if first(child_call(tn, qn))
+                placed = true
+                break
+            end
+        end
+        placed || return false
+    end
+    subtrees_found = Bool[]
+    lenc2 = length(c2)
+    for idxs in permutations(1:lenc2)
+        c2_permutation = c2[idxs]
+        capture_vector = MultiDict[]
+        found_vector = Bool[]
+        qidx = 1
+        for t in c1
+            qidx > lenc2 && break
+            _found, subtree_captures, _ = child_call(t, c2_permutation[qidx])
+            push!(found_vector, _found)
+            push!(capture_vector, subtree_captures)
+            _found && (qidx += 1)
+        end
+        if qidx > lenc2
+            for (_found, _capture) in zip(found_vector, capture_vector)
+                _found && _merge_captures!(captured_symbols, _capture)
+            end
+            push!(subtrees_found, true)
+            break
+        else
+            push!(subtrees_found, false)
+        end
+    end
+    return any(subtrees_found)
 end
 
 
@@ -465,16 +536,21 @@ function query(
         query_tree_nodevalue = AbstractTrees.nodevalue,
         capture_function = AbstractTrees.nodevalue,
         node_comparison_yields_true = (args...) -> false,
-        node_equality_function = Base.isequal
+        node_equality_function = Base.isequal,
+        _memo = nothing,
     )
     # Checks
     if match_type ∉ [:strict, :nonstrict, :speculative]
         throw(ArgumentError("Unknown match type. Supported: ':strict', ':nonstrict', ':speculative'"))
     end
     check_tq_tree(query_tree; is_capture_node)
-    # Traverse & match
+    memo = _memo === nothing ? _MatchMemo() : _memo
+    # Heap stack, preorder. The same child objects are reused by match_tree,
+    # so cached node values survive from parent assignments to later visits.
     matches = []
-    for tn in PreOrderDFS(target_tree)
+    stack = Any[target_tree]
+    while !isempty(stack)
+        tn = pop!(stack)
         m = match_tree(
             tn,
             query_tree;
@@ -486,8 +562,13 @@ function query(
             capture_function,
             node_comparison_yields_true,
             node_equality_function,
+            _memo = memo,
         )
         push!(matches, m)
+        kids = _memo_children(tn, memo)
+        for i in length(kids):-1:1
+            push!(stack, kids[i])
+        end
     end
     return matches
 end
