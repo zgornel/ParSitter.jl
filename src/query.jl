@@ -190,7 +190,7 @@ function check_tq_tree(tree::TreeQueryExpr; is_capture_node = is_capture_node)
     return nothing
 end
 
-check_tq_tree(::Nothing) = throw(ErrorException("Query tree is nothing, probably query generation failed."))
+check_tq_tree(::Nothing; is_capture_node=is_capture_node) = throw(ErrorException("Query tree should be a tree, not `nothing`"))
 
 """
     build_xml_tree(xmlstring::String)
