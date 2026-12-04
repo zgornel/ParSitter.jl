@@ -27,6 +27,9 @@ export parse_code_snippet_to_query
 # Type for {{some_code}} i.e. replacements without `::`
 const GENERIC_TYPE = "GENERIC_CODE"
 
+# Constant rand seed
+const RAND_GENERATOR = Xoshiro(11)
+
 """
 Retrieves the comment symbol from DEFAULT_TYPE_REPLACEMENTS.
 All comments are assumed to be of the form: \"<COMMENT_SYMBOL>comment\".
@@ -86,7 +89,7 @@ function _inquote_string_value(input_string, language)
     catch e
         @warn "Could not split string using \\$str_char as string marker.\n$e"
     end
-    return str_char * _c * "_" * randstring(RAND_STR_LEN) * str_char
+    return str_char * _c * "_" * randstring(RAND_GENERATOR, RAND_STR_LEN) * str_char
 end
 
 function _dequote_string_value(input_string, language)
@@ -118,14 +121,14 @@ function _generate_name(capture_name, capture_type, language)
         if capture_type == "COMMENT"
             # Note: assumes NO space after comment symbol in  DEFAULT_TYPE_REPLACEMENTS
             _comment_symbol = _get_comment_symbol(language; capture_type)
-            return _comment_symbol * capture_name * "_" * randstring(RAND_STR_LEN)
+            return _comment_symbol * capture_name * "_" * randstring(RAND_GENERATOR, RAND_STR_LEN)
         elseif capture_type == "STRING"
             str_char = get(STRING_DELIMS, language, DEFAULT_STR_CHAR)
             return _inquote_string_value(str_char * capture_name * str_char, language)
         else
             # Symbols that are captured have the original
             # capture name in the randomized value
-            return capture_name * "_" * randstring(RAND_STR_LEN)
+            return capture_name * "_" * randstring(RAND_GENERATOR, RAND_STR_LEN)
         end
     end
 end
@@ -140,7 +143,7 @@ suffix to the whole snippet produces source tree-sitter rejects, such as
 `function f() end_ab12...`.
 """
 function _uniquify_hole(template::AbstractString)
-    suffix = "_" * randstring(RAND_STR_LEN)
+    suffix = "_" * randstring(RAND_GENERATOR, RAND_STR_LEN)
     if !occursin(r"[\s()\[\]{}]", template)
         return template * suffix
     end
@@ -170,7 +173,7 @@ function _replace_placeholder(
         if haskey(custom_replacements, capture_name)
             return custom_replacements[capture_name], false
         else
-            @error "No replacement found for \"$capture_name\""
+            throw(ArgumentError("No replacement found for \"$capture_name\""))
         end
     end
     # Check language-specific replacements
