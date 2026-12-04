@@ -57,7 +57,7 @@ Checks that a language is available.
 """
 function check_language(language, languages)
     return if !in(language, languages)
-        throw(ArgumentError("Unrecognized language $language, exiting..."))
+        throw(ArgumentError("Unrecognized language $language. Supported: $languages"))
     end
 end
 
@@ -82,7 +82,7 @@ end
 
 function _tree_sitter_lib_path(language::String)
     supported_languages = _tree_sitter_language_names()
-    @assert language in supported_languages "Language `$language` not supported; Supported: $supported_languages"
+    check_language(language, supported_languages)
     grammars = try
         artifact"tree-sitter-grammars"
     catch e
