@@ -1,5 +1,4 @@
 module ParSitter
-using Pkg.Artifacts
 
 # Includes
 include("utils.jl")  # init code, defaults, etc.

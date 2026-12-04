@@ -1,4 +1,4 @@
-using Pkg.Artifacts
+using Artifacts
 
 public Directory, File, Code, ParseResult, parse
 
