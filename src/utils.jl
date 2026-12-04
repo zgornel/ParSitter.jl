@@ -52,9 +52,9 @@ Reads the contents of `language_directory` and populates the constants:
  - `DEFAULT_TYPE_REPLACEMENTS`: indicates language-specific values for types in query generation
  - `STRING_DELIMS`: indicates language-specific string delimiters
  - `SKIP_CHILDREN_TYPES`: indicates which specific ParSitter types' have their sub-trees ignored in matching
- - `OVERRIDE_TYPES`: indicates which specific ParSitter types do not count in tree-matching
- - `KEEP_CONTENT_TS_TYPES`: tree-sitter types whose content needs to match
- - `SKIP_CONTENT_TS_TYPES`: tree-sitter node types whose content is ignored in matching
+ - `OVERRIDE_TYPES`: replacement mapping for the tree-sitter types of generated query nodes
+ - `KEEP_CONTENT_TS_TYPES`: tree-sitter types whose content is kept in the query as it needs to match
+ - `SKIP_CONTENT_TS_TYPES`: tree-sitter node types whose content is ignored in query generation
 """
 function populate!(
         language_map,

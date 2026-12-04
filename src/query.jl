@@ -156,8 +156,8 @@ Convert from a tree-like object to a Tuple.
 Base.convert(
     ::Type{Tuple},
     t::T;
-    nodevalue = AbstractTrees.nodevalue,  # note: this is apparently not used
-    children = AbstractTrees.children     # and the default AbstractTrees.nodevalue is used
+    nodevalue = AbstractTrees.nodevalue,
+    children = AbstractTrees.children
 ) where {T <: TreeQueryExpr} = begin
     _destructure(t) = ifelse(length(t) == 1, first(t), t)
     c = children(t)
@@ -219,7 +219,7 @@ julia> ParSitter.is_capture_node("value@capture_key")
 (is_match = true, capture_key = "capture_key")
 
 julia> ParSitter.is_capture_node("value@capture_key", capture_sym="@@")
-(is_match = false, capture_key = nothing)
+(is_match = false, capture_key = "")
 ```
 """
 function is_capture_node(n::AbstractString; capture_sym = DEFAULT_CAPTURE_SYM)
@@ -251,11 +251,11 @@ is_capture_node(n; capture_sym = DEFAULT_CAPTURE_SYM) = (is_match = false, captu
                         node_comparison_yields_true=(args...)->false,
                         node_equality_function = Base.isequal)
 
-Function that searches a `query_tree` into a `target_tree`.
-It returns a vector of sub-tree matches, where each element is a `Tuple` that contains:
+Function that matches a `query_tree` to a `target_tree`.
+It returns a `Tuple{Bool, MultiDict, TreeQueryExpr}` containing:
  • the result of the match
  • any captured values
- • the trees that were compared.
+ • the target tree
 
 To capture a value, the function `is_capture_node` must return `true` for a given query node.
 One example is using query nodes of  the form `"nodevalue@capture_variable"`. In the matching
@@ -269,7 +269,7 @@ The `match_type` argument, for
  of leafs/sub-trees as the query tree.
  • `:nonstrict` matching allows for additional leaves and sub-trees of the target tree; when
  matching, all permutations possible of query tree length will be used to match the query.
- • `:speculative` matching will stops after the first match for each sub-tree/leaf.
+ • `:speculative` matching will stop after the first match for each sub-tree/leaf.
 
 Tree comparisons are also hashed and the result as well as captured symbols are stored
 in `match_cache` for quick retrieval.

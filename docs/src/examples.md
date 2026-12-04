@@ -126,7 +126,7 @@ target_tq = ParSitter.build_tq_tree(target);
 print_tree(target_tq);
 print_tree(query_tq);
 ```
-The `:strict` query mode matches matches query sub-trees to the permutations of ordered target sub-trees i.e. that follow the relative order as in the original target tree. In this case, the relative order of the query sub-trees does matter.
+The `:strict` query mode matches query sub-trees to the permutations of ordered target sub-trees i.e. that follow the relative order as in the original target tree. In this case, the relative order of the query sub-trees does matter.
 ```@repl index
 r=ParSitter.query(target_tq,
                   query_tq;
@@ -159,7 +159,7 @@ map(t->t[1:2], r)
 
 !!! compat "This feature is only available from v0.2.0"
 
-The `:speculative` matching mode is faster than `:nonstrict` because it stops after the first sub-tree match at each level during the recursive search. The result is that it will return a single value for each named capture even if more could be retrieved. Order of the query sub-trees does matter.
+The `:speculative` matching mode is faster than `:nonstrict` because it stops after the first sub-tree match at each level during the recursive search. The result is that it will return a single value for each named capture even if more could be retrieved. Order of the query sub-trees does not matter.
 ```@repl index
 _when_to_yield_true(tt, qt) =
     (
