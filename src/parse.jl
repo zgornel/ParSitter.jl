@@ -1,4 +1,6 @@
-using Pkg.Artifacts
+using Artifacts
+
+public Directory, File, Code, ParseResult, parse
 
 """
     struct Directory
@@ -40,7 +42,9 @@ end
         has_errors::Bool
     end
 
-Parsing result object. It is returned from parsing `::Code` and `::File objects.`
+Parsing result object. It is returned from parsing `::Code` and `::File` objects.
+`has_errors` is true when the source has a syntax error or the parser cannot run.
+`parsed` still holds the recovered XML tree when tree-sitter produced one.
 """
 struct ParseResult
     file::Union{Nothing, String}
@@ -51,18 +55,18 @@ end
 """
 Checks that a language is available.
 """
-function check_language(language, lang_map)
-    return @assert language in keys(lang_map) "Unrecognized language $language, exiting..."
+function check_language(language, languages)
+    return if !in(language, languages)
+        throw(ArgumentError("Unrecognized language $language. Supported: $languages"))
+    end
 end
-
-Base.isfile(::Nothing) = false
 
 """
 Get a list of language names, as defined in the `parsitter_name` field of the
 `<language>.toml` ParSitter language map file. It represents the name of the
 language in ParSitter.
 """
-_tree_sitter_language_names() = collect(keys(LANGUAGE_MAP))
+_tree_sitter_language_names() = LANGUAGES
 
 _shared_lib_ext() = Sys.iswindows() ? "dll" : Sys.isapple() ? "dylib" : "so"
 
@@ -72,17 +76,17 @@ function _tree_sitter_bin_path()
     return try
         joinpath(artifact"tree-sitter", Sys.iswindows() ? "tree-sitter.exe" : "tree-sitter")
     catch e
-        error("No tree-sitter binary artifact found. Supported are `linux`, `macos`, `windows` (x86_64/aarch64)")
+        error("No tree-sitter binary artifact found. Supported are `linux`, `macos` (x86_64/aarch64), `windows` (x86_64)")
     end
 end
 
 function _tree_sitter_lib_path(language::String)
     supported_languages = _tree_sitter_language_names()
-    @assert language in supported_languages "Language `$language` not supported; Supported: $supported_languages"
+    check_language(language, supported_languages)
     grammars = try
         artifact"tree-sitter-grammars"
     catch e
-        error("No tree-sitter grammars artifact found. Supported are `linux`, `macos`, `windows` (x86_64/aarch64)")
+        error("No tree-sitter grammars artifact found. Supported are `linux`, `macos` (x86_64/aarch64), `windows` (x86_64)")
     end
     return joinpath(grammars, "$language.$(_shared_lib_ext())"), language
 end
@@ -92,10 +96,27 @@ end
 function _make_parse_file_cmd(file::String, language::String)
     tree_sitter_bin_path = _tree_sitter_bin_path()
     lib_path, lang_name = _tree_sitter_lib_path(language)
-    return pipeline(
-        `$tree_sitter_bin_path parse -q -x --lib-path $lib_path --lang-name $lang_name $(file)`,
-        stderr = devnull
-    )
+    cmd =`$tree_sitter_bin_path parse -q -x --lib-path $lib_path --lang-name $lang_name $(file)`
+    # `ignorestatus` does not support redirects on julia < 1.13
+    return VERSION >= v"1.13" ? pipeline(cmd, stderr = devnull) : pipeline(cmd)
+end
+
+# tree-sitter prints the XML document and, on syntax errors, a trailing summary
+# line on stdout, then exits non-zero. Keep the document and drop the summary.
+function _extract_tree_sitter_xml(raw::AbstractString)
+    start_at = findfirst("<?xml", raw)
+    start_at === nothing && return ""
+    stop_at = findlast("</sources>", raw)
+    stop_at === nothing && return ""
+    return raw[first(start_at):last(stop_at)]
+end
+
+function _read_tree_sitter_xml(ts_cmd)
+    io = IOBuffer()
+    proc = run(pipeline(ignorestatus(ts_cmd), stdout = io))
+    xml = _extract_tree_sitter_xml(String(take!(io)))
+    has_errors = !success(proc) || occursin("<ERROR", xml)
+    return isempty(xml) ? ("", true) : (xml, has_errors)
 end
 
 _enable_escape_chars(code) = begin
@@ -114,21 +135,22 @@ used. Use `escape_chars=true` if the code contains explicitly the `\n`, `\t`
 and `\r` characters. If `print_code` is `true` it will print the code.
 """
 function _parse(code::String, language::String; escape_chars = false, print_code = false)
-    check_language(language, LANGUAGE_MAP)
+    check_language(language, _tree_sitter_language_names())
     escape_chars && (code = _enable_escape_chars(code))
     print_code && println("---\n$code\n---\n")
 
     return mktemp() do tmp_path, io
         write(io, code)
         flush(io)
+        close(io)
         ts_cmd = _make_parse_file_cmd(tmp_path, language)  # reuse the existing file parser
         out, has_errors = try
-            read(ts_cmd, String), false
+            _read_tree_sitter_xml(ts_cmd)
         catch
             @warn "Could not parse code"
             "", true
         end
-        return replace(out, "\n" => ""), has_errors
+        return out, has_errors
     end
 end
 
@@ -151,17 +173,20 @@ Parsing function for `::File` objects. Reads the content of the file, sends
 it to tree-sitter for parsing and returns a `ParseResult` with  parse results.
 """
 function Base.parse(file::File, language::String)
-    check_language(language, LANGUAGE_MAP)
+    check_language(language, _tree_sitter_language_names())
     _file = abspath(file.name)
     @debug "Parsing file @ $_file ..."
-    ts_cmd = _make_parse_file_cmd(_file, language)
-    out, has_errors = try
-        read(ts_cmd, String), false
+    # tree-sitter copies the path into <source name="..."> without escaping.
+    # Read the file and parse a temporary copy so `&` or `"` in the path
+    # cannot make the XML document unreadable.
+    code = try
+        read(_file, String)
     catch
-        @warn "Could not parse $_file"
-        "", true
+        @warn "Could not read $_file"
+        return ParseResult(_file, "", true)
     end
-    return ParseResult(_file, replace(out, "\n" => ""), has_errors)
+    parsed, has_errors = _parse(code, language)
+    return ParseResult(_file, parsed, has_errors)
 end
 
 """
@@ -190,7 +215,7 @@ end
 """
     print_code_tree(code::String, language::String; maxdepth=100)
 
-Prints the AST of a gieven piece of `code` written in a given
+Prints the AST of a given piece of `code` written in a given
 programming `language`.
 """
 print_code_tree(code::String, language::String; maxdepth = 100) = begin

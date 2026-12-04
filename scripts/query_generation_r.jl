@@ -1,5 +1,4 @@
 using AbstractTrees
-using Revise
 using ParSitter
 query_snippet = """
         {{::IDENTIFIER}} <- glmmTMB({{::R_FORMULA}},

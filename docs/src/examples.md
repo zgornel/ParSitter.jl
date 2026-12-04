@@ -25,24 +25,34 @@ With the help of the functions, the matching function becomes generic as it beco
 
 ### Query trees
 
-The library defines a single structure for working with query trees, a **tree-query-expression**, through [`ParSitter.TreeQueryExpr`](@ref) object. It is a simple object whose purpose is to adhere to the `AbstractTrees.jl` interface. Query trees can be constructed from `Tuples` or `NTuples`
+The library defines a single structure for working with query trees, a **tree-query-expression**, through [`ParSitter.TreeQueryExpr`](@ref) object. It is a simple object whose purpose is to adhere to the `AbstractTrees.jl` interface. The recommended way to obtain query trees from `::Tuple`s is with the `build_tq_tree`
 ```@repl index
 using ParSitter, AbstractTrees
 tt = (1,2,(3,(4,5,(6,),7,5)));
 tq = ParSitter.build_tq_tree(tt)
 print_tree(tq)
 ```
-and converted back to `Tuples` and `NTuples`:
+Query trees can be converted back to `::Tuple`s:
 ```@repl index
 tt = convert(Tuple, tq)
 ```
-The basic operating principle is that in the tuple, the first value is the root of the tree and the rest are leafs. When nesting tuples, the first value of an enclosed tuple is the root and the rest become leafs.
+The function `build_tq_tree` uses S-Expression semantics, where the first tuple value is the tree root and the rest are leafs. When nesting tuples, the first value of an enclosed tuple is the root of the sub-tree and the rest become leafs.
 ```@repl index
 tt = ("root", "L1_leaf1", "L1_leaf2", ("L2_root", "L2_leaf2"))
 tq = ParSitter.build_tq_tree(tt)
 print_tree(tq)
 ```
-
+Query trees can be obtained through the `convert` method which uses `AbstractTrees.jl` semantics, where the whole tuple is the node value.
+So,
+```@repl index
+t = convert(Tuple, convert(TreeQueryExpr, (1,2,3)))  # gives `((1,2,3),1,2,3)`
+print_tree(t)
+```
+differs from
+```
+t = convert(Tuple, build_tq_tree((1,2,3)))  # gives `(1,2,3)`
+print_tree(t)
+```
 ### Code trees
 
 Code is represented as `EzXML.Node` objects. Therefore code querying will resort to matching `::TreeQueryExpr`-based trees with `::EzXML.Node`-based trees.
@@ -116,7 +126,7 @@ target_tq = ParSitter.build_tq_tree(target);
 print_tree(target_tq);
 print_tree(query_tq);
 ```
-The `:strict` query mode matches matches query sub-trees to the permutations of ordered target sub-trees i.e. that follow the relative order as in the original target tree. In this case, the relative order of the query sub-trees does matter.
+The `:strict` query mode matches query sub-trees to the permutations of ordered target sub-trees i.e. that follow the relative order as in the original target tree. In this case, the relative order of the query sub-trees does matter.
 ```@repl index
 r=ParSitter.query(target_tq,
                   query_tq;
@@ -149,7 +159,7 @@ map(t->t[1:2], r)
 
 !!! compat "This feature is only available from v0.2.0"
 
-The `:speculative` matching mode is faster than `:nonstrict` because it stops after the first sub-tree match at each level during the recursive search. The result is that it will return a single value for each named capture even if more could be retrieved. Order of the query sub-trees does matter.
+The `:speculative` matching mode is faster than `:nonstrict` because it stops after the first sub-tree match at each level during the recursive search. The result is that it will return a single value for each named capture even if more could be retrieved. Order of the query sub-trees does not matter.
 ```@repl index
 _when_to_yield_true(tt, qt) =
     (
@@ -321,34 +331,4 @@ target = ParSitter.build_xml_tree(ParSitter.parse(ParSitter.Code(code),"python")
 filter!(first, results)
 results[1][2]["library"]
 results[1][2]["symbol"]
-```
-
-## CLI-based parsing
-**ParSitter.jl** comes with an CLI tool that allows easy parsing of inline code, files and directories. Currently, it supports the following languages: [Python](https://www.python.org/), [Julia](https://julialang.org/), [C](https://en.wikipedia.org/wiki/C_(programming_language)), [C#](https://en.wikipedia.org/wiki/C_Sharp_(programming_language)) and [R](https://www.r-project.org/).
-
-### Running the CLI tool
-When ran, it returns a JSON string of the form:
-```
-{ "path/to/file":"parsed code in XML format",
-  ...
-}
-```
-For directories the JSON will contain more key-value pairs and for inline code the file path key is an empty string. For example, the following command
-```sh
-julia --project parsitter.jl ./test/code/python/test_project/main.py --input-type file --language python --log-level error
-```
-will result in
-```
-{".../ParSitter.jl/test/code/python/test_project/main.py":"<?xml version=\"1.0\"?><module srow=\"0\" scol=\"0\" erow=\"15\" ecol=\"0\">  <import_from_sta...
-}
-```
- > Note the `--escape-chars` option should be used if parsing inline code with `\n`, '\t' or '\r' characters.
-
-For example the following works,
-```sh
-$ julia parsitter.jl 'def foo():pass' --input-type code --language python --log-level debug
-```
-however if escape chars are present, use the `--escape-chars` option:
-```sh
-$ julia parsitter.jl 'def foo():\n\tpass' --input-type code --escape-chars --language python --log-level debug
 ```

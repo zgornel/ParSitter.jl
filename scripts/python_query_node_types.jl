@@ -1,6 +1,5 @@
 # Run this with `julia --project ./scripts/tq_trees_query_example.jl`
 using AbstractTrees, EzXML
-using Revise
 using ParSitter
 
 _PYTHON = (ParSitter.File(abspath("./test/code/python/test_project/main.py")), "python")
