@@ -109,10 +109,10 @@ end
 
 # AbstractTrees interface for Tuple-based S-expressions (query trees)
 """
-	TreeQueryNode(value::String, type:Union{Nothing, String})
+    TreeQueryNode(value::String, type::Union{Nothing, String})
 
-Structure used for holding values and types for query nodes
-generated from tree-sitter parsed code.
+Node of a query tree generated from tree-sitter. `value` is the text
+the matcher compares, and `type` is the tree-sitter node type.
 """
 @auto_hash_equals struct TreeQueryNode
     value::String
@@ -310,31 +310,34 @@ is_capture_node(n; capture_sym = DEFAULT_CAPTURE_SYM) = (is_match = false, captu
                         node_comparison_yields_true=(args...)->false,
                         node_equality_function = Base.isequal)
 
-Function that matches a `query_tree` to a `target_tree`.
-It returns a `Tuple{Bool, MultiDict, TreeQueryExpr}` containing:
- • the result of the match
- • any captured values
- • the target tree
+Match `query_tree` to one node of `target_tree`. That node has to match before its
+children are paired. The rest of the tree is left alone. Use [`query`](@ref) to try
+every subtree.
 
-To capture a value, the function `is_capture_node` must return `true` for a given query node.
-One example is using query nodes of  the form `"nodevalue@capture_variable"`. In the matching
-process, the query and target node values are extracted using `query_tree_nodevalue` and
-`target_tree_nodevalue` respectively and compared. If they match, the `target_tree` node value
-is captured by applying `capture_function` to the node and stored as
-`MultiDict("capture_variable"=>captured_target_node_value))`.
+Returns `(matched, captures, target_tree)`:
+ • `matched` is `true` when the query matches this node
+ • `captures` is a `MultiDict` of captured values
+ • `target_tree` is the node that was compared
 
-The `match_type` argument, for
- • `:strict` values will require trees to have the same order and at least the same number
- of leafs/sub-trees as the query tree.
- • `:nonstrict` matching allows for additional leaves and sub-trees of the target tree; when
- matching, all permutations possible of query tree length will be used to match the query.
- • `:speculative` matching will stop after the first match for each sub-tree/leaf.
+A query node captures when `is_capture_node` returns `(is_match = true, capture_key)`.
+The default looks for `"value@name"` or `"@name"`. The compared values are
+`target_tree_nodevalue(target)` and `query_tree_nodevalue(query)`, in that order.
+`node_equality_function` receives those values and defaults to `Base.isequal`.
+`node_comparison_yields_true` receives the nodes, also as `(target, query)`, and can
+accept the node when the values differ. A capture stores `capture_function(target)`.
 
-Tree comparisons are also hashed and the result as well as captured symbols are stored
-in `match_cache` for quick retrieval.
+The target needs at least as many children as the query, and it has to be at least
+as deep. Extra children are fine. `:strict` keeps child order and may skip earlier
+siblings. `:nonstrict` and `:speculative` ignore order.
 
-Specification of the node equality function can be done  through the `node_equality_function`
-keyword argument; default is `Base.isequal`.
+Every successful pairing is merged into `captures`. A value already stored under a
+key is dropped, so each key holds the unique texts in the order they were first seen.
+Lists under different keys stay independent, so you cannot zip them back into pairs.
+ • `:strict` tries every order-preserving pairing.
+ • `:nonstrict` tries every pairing, in any order.
+ • `:speculative` keeps the first complete pairing.
+
+The comparison and the captures are stored in `match_cache`.
 """
 function match_tree(
         target_tree,
@@ -522,9 +525,23 @@ end
 
 
 """
-Query a tree with another tree. This will match the `query_tree`
-with all sub-trees of `target_tree`. Both trees should support the
-`AbstractTrees` interface.
+    query(target_tree, query_tree; match_type=:strict, kwargs...)
+
+Match `query_tree` against `target_tree` and every subtree, in preorder.
+Both trees need the AbstractTrees interface.
+
+Returns a vector of `(matched, captures, node)` tuples, one per visited node.
+`matched` is `false` when that node does not match. [`get_capture`](@ref) keeps
+the matches and drops the rest.
+
+Captures from the pairings of one node are merged as in [`match_tree`](@ref):
+each key holds unique values. [`get_capture`](@ref) then concatenates those
+lists across the nodes that matched, and it keeps a text that shows up again
+on a later node.
+
+`match_type` is `:strict`, `:nonstrict`, or `:speculative`. The other keyword
+arguments are the same as for [`match_tree`](@ref). A query with two captures
+of the same name throws `ErrorException` before matching starts.
 """
 function query(
         target_tree,
@@ -575,9 +592,14 @@ end
 
 
 """
-Function that returns captured values from a query. If the key does not
-exist `nothing` is returned. Every value stored under `key` is returned:
-`:strict` and `:nonstrict` matching can record more than one value for one key.
+    get_capture(result, key)
+
+Read the values stored under `key`. Returns `nothing` when `key` is absent.
+
+On a [`match_tree`](@ref) triple, one stored value comes back as that value
+and several come back as a vector. On a [`query`](@ref) result, every match
+contributes to one vector, including when a single node matched. `:strict`
+and `:nonstrict` can store more than one distinct value under the same key.
 """
 get_capture(qr::AbstractVector, key) = begin
     qrf = filter(first, qr)  # get only matched queries

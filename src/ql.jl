@@ -8,6 +8,10 @@ Placeholder formats:
 - {{capture_name::capture_type}} - Named capture with type specification
 - {{::capture_type}} - Will not capture, used for insertion of valid `capture_type` code
 - {{some_valid_code}} - Generic valid code placeholder
+
+The capture name is not inserted into the generated source. That source gets the
+stock replacement for the type. A type may map to several tree-sitter types
+joined by `|`.
 """
 module QueryLanguage
 
@@ -205,15 +209,22 @@ end
 
 Parse a code snippet with capture placeholders and convert it to a TreeQueryExpr.
 
+`{{name::TYPE}}` captures under `name`. `{{::TYPE}}` matches and stores nothing.
+`{{token}}` inserts `custom_replacements["token"]`, which must be a single line.
+The stand-in uses the stock replacement for `TYPE`, not the capture name.
+The symbol map is keyed by that stand-in's `(row, col)` and stores
+`(name, TYPE, was named)`. A node type may list several tree-sitter types
+separated by `|`.
+
 # Arguments
 - `code_snippet::String`: Code with placeholders like `{{name::TYPE}}`, `{{::TYPE}}` or `{{custom_code}}`
 - `language::String`: Programming language ("python", "julia", "c", "c_sharp", "r")
 - `custom_replacements::Dict`: Optional replacements for `{{custom_code}}` placeholders
 
 # Returns
- - a `TreeQueryExpr` ready to be used with `ParSitter.match_tree`
- - symbol map whith introduced symbols and ParSitter types
- - the generated code
+ - a `TreeQueryExpr` ready for `match_tree` and `query`
+ - a symbol map from the stand-in location to `(name, TYPE, was named)`
+ - the source that was parsed after placeholders were replaced
 
 # Example
 ```julia
@@ -221,7 +232,10 @@ code = \"\"\"
 def {{func_name::IDENTIFIER}}():
     {{code}}
 \"\"\"
-query_expr = ParSitter.QueryLanguage.parse_code_snippet_to_query(code, "python"; custom_replacements=Dict("code"=>"pass"))
+query_tree, symbol_map, generated = parse_code_snippet_to_query(
+    code, "python"; custom_replacements=Dict("code" => "pass")
+)
+```
 """
 function parse_code_snippet_to_query(
         code_snippet::String,
