@@ -150,3 +150,51 @@ function subtree_contains(node, value; nodevalue_function = AbstractTrees.nodeva
     return nodevalue_function(node) == value ||
         any(subtree_contains(c, value; nodevalue_function) for c in AbstractTrees.children(node))
 end
+
+"""
+    prune_from_root(tree, nlevels, level=0, quickbreak=true)
+
+Prunes `nlevels` from starting from the tree root. If `quickbreak` is true,
+the pruning stops at the first node with more than one child, even if
+less than `nlevels` were removed trom the tree. It can return:
+ - `nothing` if the tree's depth is smaller than `nlevels`
+ - a single node is there is one sub-tree of depth larger than `nlevels`
+ - a vector of nodes whose original depth is larger than `nlevels`
+```
+julia> using ParSitter, AbstractTrees
+       t = build_tq_tree((1,(2,(3,4,(5,6)))))
+       p = ParSitter.prune_from_root(t, 3, 0, true)
+       p2 = ParSitter.prune_from_root(t, 3, 0, false)
+       print_tree(p);
+       println("-----")
+       [print_tree(pi) for pi in p2];
+3
+├─ 4
+└─ 5
+   └─ 6
+-----
+4
+5
+└─ 6
+"""
+function prune_from_root(tree, nlevels, level = 0, quickbreak = true)
+    ch = children(tree)
+    if level < nlevels
+        isempty(ch) && return nothing
+        quickbreak && length(ch) > 1 && return tree
+        trees = [
+            prune_from_root(c, nlevels, level + 1, quickbreak)
+                for c in ch
+        ]
+        filter!(!isnothing, trees)
+        if length(trees) == 0
+            return nothing
+        elseif length(trees) == 1
+            return only(trees)
+        else
+            return trees
+        end
+    else
+        return tree
+    end
+end

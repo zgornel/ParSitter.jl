@@ -27,10 +27,11 @@ end
 
 # Public API
 export print_code_tree, # prints code using AbstractTrees
-    build_tq_tree, # builds TreeQueryExpr's from tuples
     build_xml_tree, # builds an XML tree from XML string
+    parse_code_to_xml_tree, # builds an XML tree from code string
     TreeQueryExpr, # tree query object
     TreeQueryNode, # tree query node object
+    build_tq_tree, # builds TreeQueryExpr's from tuples
     match_tree, # matches two trees
     query, # queries a tree (matches also all subtrees)
     get_capture, # get values of captured symbols from query results

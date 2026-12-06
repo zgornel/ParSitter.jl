@@ -96,7 +96,7 @@ end
 function _make_parse_file_cmd(file::String, language::String)
     tree_sitter_bin_path = _tree_sitter_bin_path()
     lib_path, lang_name = _tree_sitter_lib_path(language)
-    cmd =`$tree_sitter_bin_path parse -q -x --lib-path $lib_path --lang-name $lang_name $(file)`
+    cmd = `$tree_sitter_bin_path parse -q -x --lib-path $lib_path --lang-name $lang_name $(file)`
     # `ignorestatus` does not support redirects on julia < 1.13
     return VERSION >= v"1.13" ? pipeline(cmd, stderr = devnull) : pipeline(cmd)
 end

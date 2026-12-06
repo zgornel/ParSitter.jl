@@ -182,18 +182,6 @@ function _replace_placeholder(
     return generated_name, is_capturable
 end
 
-"""
-    _parse_code_to_xml_tree(code::String, language::String)
-
-Parse code using tree-sitter and return the XML representation.
-"""
-function _parse_code_to_xml_tree(code::String, language::String)
-    _output = ParSitter.parse(ParSitter.Code(code), language; escape_chars = false, print_code = false)
-    xmltree = ParSitter.build_xml_tree(_output)
-    return xmltree
-end
-
-
 __get_node_content(node::EzXML.Node, language) = begin
     node_type = node.name
     # Exceptions would go here
@@ -348,13 +336,16 @@ function parse_code_snippet_to_query(
     end
     # step 3: parse code with treesitter
     _tree = try
-        _parse_code_to_xml_tree(transformed_code, language)
+        ParSitter.parse_code_to_xml_tree(transformed_code, language)
     catch e
         @warn "Could not parse generated code, probably wrong query language formatting.\n$e"
         return nothing, symbol_map, transformed_code  # return symbol map, transformed code for debugging
     end
-    # step 4: transform parsed tree to TreeQueryExpr
+    # step 4: transform parsed tree to TreeQueryExpr and prune top nodes:
+    #         break pruning if a node with more than 1 child encoundered
+    #         i.e. the query contains multiple statements
     query_expr = _xml_node_to_tqexpr(_tree.root, symbol_map, language)
+    query_expr = ParSitter.prune_from_root(query_expr, 3)  # remove first levels
     return query_expr, symbol_map, transformed_code
 end
 

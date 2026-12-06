@@ -190,7 +190,7 @@ function check_tq_tree(tree::TreeQueryExpr; is_capture_node = is_capture_node)
     return nothing
 end
 
-check_tq_tree(::Nothing; is_capture_node=is_capture_node) = throw(ErrorException("Query tree should be a tree, not `nothing`"))
+check_tq_tree(::Nothing; is_capture_node = is_capture_node) = throw(ErrorException("Query tree should be a tree, not `nothing`"))
 
 """
     build_xml_tree(xmlstring::String)
@@ -208,6 +208,17 @@ end
 Builds an XML tree out of the parsing results contained in a `::ParseResult` object.
 """
 build_xml_tree(parse_output::ParseResult) = build_xml_tree(parse_output.parsed)
+
+"""
+    parse_code_to_xml_tree(code::String, language::String)
+
+Parse code using tree-sitter and return the XML tree representation.
+"""
+function parse_code_to_xml_tree(code::String, language::String)
+    _output = ParSitter.parse(ParSitter.Code(code), language; escape_chars = false, print_code = false)
+    xmltree = ParSitter.build_xml_tree(_output)
+    return xmltree
+end
 
 """
     is_capture_node(n; capture_sym=DEFAULT_CAPTURE_SYM)
