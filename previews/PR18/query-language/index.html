@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Query language · ParSitter</title><meta name="title" content="Query language · ParSitter"/><meta property="og:title" content="Query language · ParSitter"/><meta property="twitter:title" content="Query language · ParSitter"/><meta name="description" content="Documentation for ParSitter."/><meta property="og:description" content="Documentation for ParSitter."/><meta property="twitter:description" content="Documentation for ParSitter."/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">ParSitter</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Introduction</a></li><li><a class="tocitem" href="../getting-started/">Getting started</a></li><li><a class="tocitem" href="../concepts/">Concepts</a></li><li><a class="tocitem" href="../match-modes/">Match modes</a></li><li><a class="tocitem" href="../parsing/">Parsing source</a></li><li class="is-active"><a class="tocitem" href>Query language</a><ul class="internal"><li><a class="tocitem" href="#Placeholders"><span>Placeholders</span></a></li><li><a class="tocitem" href="#The-functions"><span>The functions</span></a></li><li><a class="tocitem" href="#Capture-types"><span>Capture types</span></a></li><li><a class="tocitem" href="#Inserting-a-fixed-piece-of-code"><span>Inserting a fixed piece of code</span></a></li><li><a class="tocitem" href="#When-the-snippet-is-not-valid"><span>When the snippet is not valid</span></a></li><li><a class="tocitem" href="#Shape-of-the-snippet"><span>Shape of the snippet</span></a></li></ul></li><li><a class="tocitem" href="../cookbook/">Cookbook</a></li><li><a class="tocitem" href="../advanced/">Advanced matching</a></li><li><a class="tocitem" href="../api/">API reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Query language</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Query language</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/zgornel/ParSitter.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/zgornel/ParSitter.jl/blob/master/docs/src/query-language.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Query-language"><a class="docs-heading-anchor" href="#Query-language">Query language</a><a id="Query-language-1"></a><a class="docs-heading-anchor-permalink" href="#Query-language" title="Permalink"></a></h1><p>A code query is a snippet of the same language, with placeholders where you want a capture or a hole. <a href="../api/#ParSitter.QueryLanguage.parse_code_snippet_to_query"><code>parse_code_snippet_to_query</code></a> turns the snippet into a <a href="../api/#ParSitter.TreeQueryExpr"><code>TreeQueryExpr</code></a>. You run <a href="../api/#ParSitter.query"><code>query</code></a> yourself, with the same keywords as a tuple match.</p><pre><code class="language- hljs">flowchart LR
+    snippet[&quot;Snippet with placeholders&quot;] --&gt; standin[&quot;Stand-in source&quot;]
+    standin --&gt; ast[&quot;tree-sitter AST&quot;]
+    ast --&gt; querytree[&quot;Query tree&quot;]</code></pre><h2 id="Placeholders"><a class="docs-heading-anchor" href="#Placeholders">Placeholders</a><a id="Placeholders-1"></a><a class="docs-heading-anchor-permalink" href="#Placeholders" title="Permalink"></a></h2><table><tr><th style="text-align: right">Written in the snippet</th><th style="text-align: right">What it does</th></tr><tr><td style="text-align: right"><code>{{name::TYPE}}</code></td><td style="text-align: right">Capture the matched source under <code>name</code>. <code>TYPE</code> is a capture type, such as <code>IDENTIFIER</code></td></tr><tr><td style="text-align: right"><code>{{::TYPE}}</code></td><td style="text-align: right">Match that shape and store nothing</td></tr><tr><td style="text-align: right"><code>{{token}}</code></td><td style="text-align: right">Insert <code>custom_replacements[&quot;token&quot;]</code> and store nothing</td></tr></table><p>The name is pasted into the stand-in source, so it has to be legal there. <code>name</code> is fine in <code>def name_....():</code>. A space or a stray quote usually breaks the stand-in.</p><h2 id="The-functions"><a class="docs-heading-anchor" href="#The-functions">The functions</a><a id="The-functions-1"></a><a class="docs-heading-anchor-permalink" href="#The-functions" title="Permalink"></a></h2><p>Code nodes are XML elements. These are the <a href="../getting-started/#Getting-started">Getting started</a> functions, plus an equality check, wrapped up as <code>run_code</code>. Later blocks on this page call <code>run_code</code>. The <a href="../cookbook/#Cookbook">Cookbook</a> loads the same definitions. Copy this block into a REPL before you rerun a recipe.</p><p><code>target_node</code> returns <code>(text, tree-sitter type)</code>. Whitespace is stripped, because the XML document inserts some. <code>os.path</code> stays <code>os.path</code>.</p><p><code>query_node</code> returns the same pair. On a capture it strips <code>@name</code>, so the compared text of <code>@name</code> is empty.</p><p><code>skip_node</code> accepts a node when the query text is empty or <code>&quot;*&quot;</code>, and the tree-sitter types are equal. A wildcard identifier matches any identifier. A wildcard string matches any string. A wildcard identifier does not match a string.</p><p><code>same_node</code> wants both the text and the type.</p><p><code>source_slice</code> cuts the original source with <code>srow</code>, <code>scol</code>, <code>erow</code>, and <code>ecol</code>. Those numbers are 0-based and the end is exclusive. The helper turns them into a Julia slice and assumes ASCII source, which every example here is. <code>node.content</code> is the XML text, indentation included. Slice the source when you want the program text.</p><pre><code class="language-julia hljs">using ParSitter, AbstractTrees
+
+function target_node(node)
+    return (strip(replace(node.content, r&quot;\s&quot; =&gt; &quot;&quot;)), node.name)
+end
+
+function query_node(node)
+    capture = ParSitter.is_capture_node(node)
+    text = capture.is_match ? split(node.head.value, &quot;@&quot;)[1] : node.head.value
+    return (string(text), node.head.type)
+end
+
+function skip_node(target, query_tree)
+    query_text, query_type = query_node(query_tree)
+    _, target_type = target_node(target)
+    wildcard = (ParSitter.is_capture_node(query_tree).is_match &amp;&amp; isempty(query_text)) ||
+        query_text == &quot;*&quot;
+    return wildcard &amp;&amp; target_type == query_type
+end
+
+same_node(target, query_tree) = target == query_tree
+
+function source_slice(code, node)
+    lines = split(code, &quot;\n&quot;; keepempty = true)
+    srow = parse(Int, node[&quot;srow&quot;]) + 1
+    erow = parse(Int, node[&quot;erow&quot;]) + 1
+    scol = parse(Int, node[&quot;scol&quot;]) + 1
+    ecol = parse(Int, node[&quot;ecol&quot;])
+    if srow == erow
+        return lines[srow][scol:ecol]
+    end
+    parts = String[lines[srow][scol:end]]
+    for row in (srow + 1):(erow - 1)
+        push!(parts, lines[row])
+    end
+    push!(parts, lines[erow][1:ecol])
+    return join(parts, &quot;\n&quot;)
+end
+
+function run_code(code, language, snippet; replacements = Dict(), match_type = :speculative)
+    query_tree, symbol_map, generated = parse_code_snippet_to_query(
+        snippet, language; custom_replacements = replacements,
+    )
+    parsed = parse(ParSitter.Code(code), language)
+    results = query(
+        build_xml_tree(parsed).root,
+        query_tree;
+        match_type,
+        target_tree_nodevalue = target_node,
+        query_tree_nodevalue = query_node,
+        capture_function = node -&gt; source_slice(code, node),
+        node_comparison_yields_true = skip_node,
+        node_equality_function = same_node,
+    )
+    return (; query_tree, symbol_map, generated, parsed, results)
+end
+
+code = &quot;&quot;&quot;
+def hello():
+    return 1
+&quot;&quot;&quot;
+snippet = &quot;&quot;&quot;
+def {{name::IDENTIFIER}}():
+    return {{::NUMBER}}
+&quot;&quot;&quot;
+out = run_code(code, &quot;python&quot;, snippet)
+println(&quot;--- stand-in source ---&quot;)
+println(out.generated)
+println(&quot;--- symbol map ---&quot;)
+println(out.symbol_map)
+println(&quot;--- query tree ---&quot;)
+print_tree(out.query_tree)
+println(&quot;has_errors = &quot;, out.parsed.has_errors)
+println(&quot;matches = &quot;, count(first, out.results))
+println(&quot;name = &quot;, get_capture(out.results, &quot;name&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">--- stand-in source ---
+def name_F9ilLF82z8():
+    return 0
+
+--- symbol map ---
+Dict{Any, Any}(&quot;0&quot; =&gt; (&quot;NUMBER&quot;, false), &quot;name_F9ilLF82z8&quot; =&gt; (&quot;IDENTIFIER&quot;, true))
+--- query tree ---
+(&quot;*&quot;, &quot;function_definition&quot;)
+├─ (&quot;@name&quot;, &quot;identifier&quot;)
+├─ (&quot;*&quot;, &quot;parameters&quot;)
+└─ (&quot;*&quot;, &quot;block&quot;)
+   └─ (&quot;*&quot;, &quot;return_statement&quot;)
+      └─ (&quot;*&quot;, &quot;integer&quot;)
+has_errors = false
+matches = 1
+name = Any[&quot;hello&quot;]</code></pre><h3 id="What-comes-back"><a class="docs-heading-anchor" href="#What-comes-back">What comes back</a><a id="What-comes-back-1"></a><a class="docs-heading-anchor-permalink" href="#What-comes-back" title="Permalink"></a></h3><p><code>parse_code_snippet_to_query</code> returns three values. Unpack all three. Two values throw <code>DimensionMismatch</code>.</p><ol><li>The query tree. A named placeholder becomes <code>@name</code>. An unnamed one becomes <code>*</code>. The node&#39;s type is the tree-sitter type.</li><li>The symbol map, from stand-in text to <code>(capture type, was named)</code>. The random suffix changes on every call, so read it from this map. The query tree stores <code>@name</code>. The suffix is gone before matching.</li><li>The stand-in source that was parsed. Print it when a query matches nothing. A placeholder that damaged the snippet shows up here.</li></ol><p>The stand-in replaces each placeholder with real code, then parses that code. A named identifier becomes the capture name, <code>_</code>, and ten random characters. The suffix keeps two placeholders from producing the same token.</p><p>Single-child wrappers are dropped, up to three of them. Pruning stops at the first node with several children, and that node is the query root. In the tree above, the Python <code>module</code> wrapper is gone and the root is <code>function_definition</code>, which is why the pattern finds a function nested in a file.</p><p><code>match_type = :speculative</code> asks for one pairing. This function lines up in only one way, so <code>:strict</code> captures the same name.</p><h2 id="Capture-types"><a class="docs-heading-anchor" href="#Capture-types">Capture types</a><a id="Capture-types-1"></a><a class="docs-heading-anchor-permalink" href="#Capture-types" title="Permalink"></a></h2><p><code>{{name::TYPE}}</code> and <code>{{::TYPE}}</code> accept these types. A whole-subtree type captures that node and does not look at its children.</p><pre><code class="language-julia hljs">using ParSitter
+
+for language in sort!(collect(ParSitter.LANGUAGES))
+    whole = ParSitter.SKIP_CHILDREN_TYPES[language]
+    println(language)
+    println(&quot;  extensions: &quot;, join(ParSitter.FILE_EXTENSIONS[language], &quot;, &quot;))
+    println(&quot;  whole subtree: &quot;, isempty(whole) ? &quot;(none)&quot; : join(whole, &quot;, &quot;))
+    println(&quot;  types: &quot;, join(sort!(collect(keys(ParSitter.DEFAULT_TYPE_REPLACEMENTS[language]))), &quot;, &quot;))
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">c
+  extensions: .h, .c
+  whole subtree: (none)
+  types: BOOLEAN, COMMENT, FUNCTION, IDENTIFIER, NUMBER, STRING, TYPE, VARIABLE
+c_sharp
+  extensions: .cs
+  whole subtree: (none)
+  types: BOOLEAN, COMMENT, FUNCTION, IDENTIFIER, NUMBER, STRING, VARIABLE
+julia
+  extensions: .jl
+  whole subtree: (none)
+  types: BOOLEAN, COMMENT, FUNCTION, IDENTIFIER, NUMBER, STRING, VARIABLE
+python
+  extensions: .py
+  whole subtree: BLOCK, EXPRESSION, ARGUMENT_LIST, PATTERN_LIST, DOTTED_NAME
+  types: ARGUMENT_LIST, BLOCK, BOOLEAN, COMMENT, DOTTED_NAME, EXPRESSION, FUNCTION, IDENTIFIER, NUMBER, PATTERN_LIST, STRING, VARIABLE
+r
+  extensions: .r, .R
+  whole subtree: R_FORMULA
+  types: BOOLEAN, COMMENT, FUNCTION, IDENTIFIER, NUMBER, R_FORMULA, STRING, VARIABLE</code></pre><h3 id="Names-that-keep-their-type"><a class="docs-heading-anchor" href="#Names-that-keep-their-type">Names that keep their type</a><a id="Names-that-keep-their-type-1"></a><a class="docs-heading-anchor-permalink" href="#Names-that-keep-their-type" title="Permalink"></a></h3><p>A named placeholder splices the capture name into the stand-in. The tree-sitter type stays right for:</p><ul><li><code>IDENTIFIER</code>, <code>VARIABLE</code>, and C&#39;s <code>TYPE</code> when you want a type name such as a typedef. The stand-in is <code>&lt;name&gt;_&lt;random&gt;</code>.</li><li><code>STRING</code>. The name is placed inside the language&#39;s quotes, so the capture includes the quotes.</li><li><code>COMMENT</code>. The name is placed after the comment marker.</li><li>Python <code>DOTTED_NAME</code> and <code>ARGUMENT_LIST</code>. The dotted name or the list is one node, because those types capture the whole subtree.</li></ul><p>Write a primitive C type such as <code>int</code> as literal text. A named <code>TYPE</code> becomes a <code>type_identifier</code>. <code>int</code> in a C file is a <code>primitive_type</code>. Those nodes are not equal.</p><h3 id="Names-that-lose-their-type"><a class="docs-heading-anchor" href="#Names-that-lose-their-type">Names that lose their type</a><a id="Names-that-lose-their-type-1"></a><a class="docs-heading-anchor-permalink" href="#Names-that-lose-their-type" title="Permalink"></a></h3><p><code>{{count::NUMBER}}</code> does not stay a number. The stand-in is <code>count_&lt;random&gt;</code>, which the parser reads as an identifier. The same thing happens to a named <code>BOOLEAN</code>, <code>FUNCTION</code>, <code>BLOCK</code>, or <code>EXPRESSION</code>.</p><p>Leave the placeholder unnamed when you only need the shape:</p><pre><code class="language-julia hljs">{{::NUMBER}}
+{{::BOOLEAN}}
+{{::FUNCTION}}
+{{::BLOCK}}
+{{::EXPRESSION}}</code></pre><p><code>{{::NUMBER}}</code> in the function above became a <code>*</code> node of type <code>integer</code>, which matches <code>1</code>.</p><p><code>R_FORMULA</code> captures the whole subtree. <code>{{formula::R_FORMULA}}</code> stores the call argument that contains the stand-in, and the matcher does not look inside it. The <a href="../cookbook/#Cookbook">Cookbook</a> uses that for <code>y ~ x</code>. <code>{{::R_FORMULA}}</code> matches the argument and stores nothing.</p><p>An unknown type throws <code>AssertionError</code> and names the type.</p><pre><code class="language-julia hljs">using ParSitter
+
+try
+    parse_code_snippet_to_query(&quot;{{x::NOPE}}&quot;, &quot;python&quot;)
+    println(&quot;parsed&quot;)
+catch err
+    println(sprint(showerror, err))
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">AssertionError: NOPE not found in replaceable entities for language python</code></pre><h2 id="Inserting-a-fixed-piece-of-code"><a class="docs-heading-anchor" href="#Inserting-a-fixed-piece-of-code">Inserting a fixed piece of code</a><a id="Inserting-a-fixed-piece-of-code-1"></a><a class="docs-heading-anchor-permalink" href="#Inserting-a-fixed-piece-of-code" title="Permalink"></a></h2><p><code>{{token}}</code>, with no <code>::</code>, is replaced from <code>custom_replacements</code>. The inserted text is ordinary code, and nothing is captured for that token.</p><pre><code class="language-julia hljs">code = &quot;x = 1 + 2\n&quot;
+snippet = &quot;x = {{expr}}&quot;
+out = run_code(code, &quot;julia&quot;, snippet; replacements = Dict(&quot;expr&quot; =&gt; &quot;1 + 2&quot;))
+println(out.generated)
+println(&quot;matches = &quot;, count(first, out.results))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">x = 1 + 2
+matches = 1</code></pre><p>A <code>{{token}}</code> with no entry throws <code>ArgumentError</code>.</p><pre><code class="language-julia hljs">using ParSitter
+
+try
+    parse_code_snippet_to_query(&quot;{{expr}}&quot;, &quot;julia&quot;)
+    println(&quot;parsed&quot;)
+catch err
+    println(sprint(showerror, err))
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">ArgumentError: No replacement found for &quot;expr&quot;</code></pre><h2 id="When-the-snippet-is-not-valid"><a class="docs-heading-anchor" href="#When-the-snippet-is-not-valid">When the snippet is not valid</a><a id="When-the-snippet-is-not-valid-1"></a><a class="docs-heading-anchor-permalink" href="#When-the-snippet-is-not-valid" title="Permalink"></a></h2><p>Replacement runs before parsing. A bad stand-in can still come back as a recovered tree, so the first value is not always <code>nothing</code>. It is <code>nothing</code> when parsing throws. Print the stand-in and the query tree when a query matches nothing.</p><pre><code class="language-julia hljs">using ParSitter, AbstractTrees
+
+query_tree, _, generated = parse_code_snippet_to_query(&quot;def {{name::IDENTIFIER}}(:&quot;, &quot;python&quot;)
+println(&quot;--- stand-in source ---&quot;)
+println(generated)
+println(&quot;query tree is nothing: &quot;, query_tree === nothing)
+query_tree === nothing || print_tree(query_tree)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">--- stand-in source ---
+def name_g4IME9hM8J(:
+query tree is nothing: false
+(&quot;*&quot;, &quot;function_definition&quot;)
+├─ (&quot;@name&quot;, &quot;identifier&quot;)
+├─ (&quot;*&quot;, &quot;parameters&quot;)
+└─ (&quot;*&quot;, &quot;block&quot;)</code></pre><p>The recovered tree has an empty parameter list and an empty body. A real <code>def</code> with parameters will miss it. Fix the snippet and print the stand-in again.</p><h2 id="Shape-of-the-snippet"><a class="docs-heading-anchor" href="#Shape-of-the-snippet">Shape of the snippet</a><a id="Shape-of-the-snippet-1"></a><a class="docs-heading-anchor-permalink" href="#Shape-of-the-snippet" title="Permalink"></a></h2><p>The query root is whatever survives pruning. Write the snippet so that root is the construct you want: a function, a class, an import, an assignment.</p><p>A bare statement can stay wrapped. A C# call on its own is rooted at <code>global_statement</code>. That root does not occur inside a method, so the call is missed there. Put the call inside the class or the method in the snippet. The C# recipe does that.</p><script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/+esm';
+mermaid.initialize({
+    startOnLoad: true,
+    theme: "neutral"
+});
+</script></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../parsing/">« Parsing source</a><a class="docs-footer-nextpage" href="../cookbook/">Cookbook »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Sunday 6 December 2026 20:06">Sunday 6 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
