@@ -1,3 +1,6 @@
+import ParSitter: DEFAULT_CAPTURE_SYM
+import ParSitter.QueryLanguage: DEFAULT_TYPE_COMBINER
+
 @testset "Language support: R" begin
     # Query helper functions
     function _target_nodevalue(n)
@@ -9,11 +12,12 @@
 
     function _query_nodevalue(n)
         _node_value = if ParSitter.is_capture_node(n).is_match
-            string(split(n.head.value, "@")[1])
+            string(split(n.head.value, DEFAULT_CAPTURE_SYM)[1])
         else
             n.head.value
         end
-        return _node_value, n.head.type  # node value and type
+        _node_type = string.(strip.(split(n.head.type, DEFAULT_TYPE_COMBINER)))
+        return _node_value, _node_type
     end
 
     function _capture_function(n)
@@ -28,19 +32,28 @@
 
     function _capture_on_empty_query_value(tn, qn)
         return (
-            ParSitter.is_capture_node(qn; capture_sym = "@").is_match &&
-                isempty(first(_query_nodevalue(qn)))
-        ) ||
-            first(_query_nodevalue(qn)) == "*"
+            (
+                ParSitter.is_capture_node(qn; capture_sym = DEFAULT_CAPTURE_SYM).is_match &&
+                    isempty(first(_query_nodevalue(qn)))
+            ) || first(_query_nodevalue(qn)) == "*"
+        ) && _target_nodevalue(tn)[2] in _query_nodevalue(qn)[2]
     end
 
-    function _node_equality_function(n1, n2)
-        if n2[2] in ("string", "identifier")  # check query capturabile types
-            return n1[2] == n2[2] && n1[1] == n2[1] # type and value equality
+    function _node_equality_function(n1_value, n2_value)
+        if any(ni in ("string", "identifier", "true", "false", "float") for ni in n2_value[2]) # check query capturabile types
+            return n1_value[1] == n2_value[1] && n1_value[2] in n2_value[2] # type and value equality
         else
-            return n1[1] == n2[1]  # value equality
+            return n1_value[1] == n2_value[1]  # value equality
         end
     end
+
+    KW = (
+        target_tree_nodevalue = _target_nodevalue,
+        query_tree_nodevalue = _query_nodevalue,
+        capture_function = _capture_function,
+        node_comparison_yields_true = _capture_on_empty_query_value,
+        node_equality_function = _node_equality_function,
+    )
 
     R_code = ParSitter.Code(
         """
@@ -53,7 +66,7 @@
     language = "r"
 
     # Strict querying
-    @testset "match_type=:strict, partial arguments: (NO MATCHES)" begin
+    @testset "match_type=:strict, partial arguments" begin
         _parsed = ParSitter.parse(R_code, language)
         target = ParSitter.build_xml_tree(_parsed)
 
@@ -67,10 +80,7 @@
             target.root,
             generated_query;
             match_type = :strict,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value
+            KW...
         )
         filter!(first, query_results) # keep only matches
         @test length(query_results) == 1  # single match
@@ -87,7 +97,7 @@
         end
     end
 
-    @testset "match_type=:strict, unordered arguments: (NO MATCHES)" begin
+    @testset "match_type=:strict, unordered arguments (no matches)" begin
         _parsed = ParSitter.parse(R_code, language)
         target = ParSitter.build_xml_tree(_parsed)
 
@@ -102,16 +112,13 @@
             target.root,
             generated_query;
             match_type = :strict,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value
+            KW...
         )
         filter!(first, query_results) # keep only matches
         @test length(query_results) == 0  # no match
     end
 
-    @testset "match_type=:strict, ordered arguments: (OK)" begin
+    @testset "match_type=:strict, ordered arguments" begin
         _parsed = ParSitter.parse(R_code, language)
         target = ParSitter.build_xml_tree(_parsed)
 
@@ -127,10 +134,7 @@
             target.root,
             generated_query;
             match_type = :strict,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value
+            KW...
         )
         filter!(first, query_results) # keep only matches
         @test length(query_results) == 1  # single match
@@ -150,7 +154,7 @@
     end
 
     # Non-strict querying
-    @testset "match_type=:nonstrict, partial arguments: (OK)" begin
+    @testset "match_type=:nonstrict, partial arguments" begin
         _parsed = ParSitter.parse(R_code, language)
         target = ParSitter.build_xml_tree(_parsed)
 
@@ -165,10 +169,7 @@
             target.root,
             generated_query;
             match_type = :nonstrict,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value
+            KW...
         )
         filter!(first, query_results) # keep only matches
         @test length(query_results) == 1  # single match
@@ -186,7 +187,7 @@
         end
     end
 
-    @testset "match_type=:nonstrict, unordered arguments: (OK)" begin
+    @testset "match_type=:nonstrict, unordered arguments" begin
         _parsed = ParSitter.parse(R_code, language)
         target = ParSitter.build_xml_tree(_parsed)
 
@@ -201,10 +202,7 @@
             target.root,
             generated_query;
             match_type = :nonstrict,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value
+            KW...
         )
         filter!(first, query_results) # keep only matches
         @test length(query_results) == 1  # single match
@@ -217,7 +215,7 @@
         end
     end
 
-    @testset "match_type=:nonstrict, ordered arguments: (OK)" begin
+    @testset "match_type=:nonstrict, ordered arguments" begin
         _parsed = ParSitter.parse(R_code, language)
         target = ParSitter.build_xml_tree(_parsed)
 
@@ -232,10 +230,7 @@
             target.root,
             generated_query;
             match_type = :nonstrict,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value
+            KW...
         )
         filter!(first, query_results) # keep only matches
         @test length(query_results) == 1  # single match
@@ -267,19 +262,16 @@
             target.root,
             generated_query;
             match_type = :nonstrict,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value,
-            node_equality_function = _node_equality_function
+            KW...
         )
         filter!(first, query_results) # keep only matches
-        @test length(query_results) == 1  # single match
-        @test length(query_results[1][2]["a_string"]) == 2 # both "AA" and "BB" captured
+        @test length(query_results) == 2  # single match
+        @test get_capture(query_results[1], "a_string").v == "\"AA\""
+        @test get_capture(query_results[2], "a_string").v == "\"BB\""
     end
 
     # Speculative querying
-    @testset "match_type=:speculative, partial arguments: (OK)" begin
+    @testset "match_type=:speculative, partial arguments" begin
         _parsed = ParSitter.parse(R_code, language)
         target = ParSitter.build_xml_tree(_parsed)
 
@@ -294,11 +286,7 @@
             target.root,
             generated_query;
             match_type = :speculative,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value,
-            node_equality_function = _node_equality_function
+            KW...
         )
         filter!(first, query_results) # keep only matches
         @test length(query_results) == 1  # single match
@@ -316,7 +304,7 @@
         end
     end
 
-    @testset "match_type=:speculative, unordered arguments: (OK)" begin
+    @testset "match_type=:speculative, unordered arguments" begin
         _parsed = ParSitter.parse(R_code, language)
         target = ParSitter.build_xml_tree(_parsed)
 
@@ -331,11 +319,7 @@
             target.root,
             generated_query;
             match_type = :speculative,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value,
-            node_equality_function = _node_equality_function
+            KW...
         )
         filter!(first, query_results) # keep only matches
         @test length(query_results) == 1  # single match
@@ -348,7 +332,7 @@
         end
     end
 
-    @testset "match_type=:speculative, ordered arguments: (OK)" begin
+    @testset "match_type=:speculative, ordered arguments" begin
         _parsed = ParSitter.parse(R_code, language)
         target = ParSitter.build_xml_tree(_parsed)
 
@@ -363,10 +347,7 @@
             target.root,
             generated_query;
             match_type = :speculative,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value
+            KW...
         )
         filter!(first, query_results) # keep only matches
         @test length(query_results) == 1  # single match
@@ -399,14 +380,11 @@
             target.root,
             generated_query;
             match_type = :speculative,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value
+            KW...
         )
         filter!(first, query_results) # keep only matches
-        @test length(query_results) == 1  # single match
-        @test first(get_capture(query_results, "a_string")).v == "\"$test_val\""
+        @test length(query_results) == 1
+        @test get_capture(query_results[1], "a_string").v == "\"$test_val\""
     end
 
     @testset "match_type=:speculative, custom node equality" begin
@@ -428,14 +406,11 @@
             target.root,
             generated_query;
             match_type = :speculative,
-            target_tree_nodevalue = _target_nodevalue,
-            query_tree_nodevalue = _query_nodevalue,
-            capture_function = _capture_function,
-            node_comparison_yields_true = _capture_on_empty_query_value,
-            node_equality_function = _node_equality_function
+            KW...
         )
         filter!(first, query_results) # keep only matches
-        @test length(query_results) == 1  # single match
-        @test length(query_results[1][2]["a_string"]) == 1  # either "AA" or "BB" captured
+        @test length(query_results) == 2
+        @test get_capture(query_results[1], "a_string").v == "\"AA\""
+        @test get_capture(query_results[2], "a_string").v == "\"BB\""
     end
 end

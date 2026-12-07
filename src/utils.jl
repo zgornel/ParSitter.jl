@@ -11,6 +11,11 @@ Supported file extensions for the languages.
 const FILE_EXTENSIONS = Dict{String, Vector{String}}()
 
 """
+Query generation type mappings from ParSitter to tree-sitter.
+"""
+const DEFAULT_TYPE_MAPPINGS = Dict{String, Dict{String, String}}()
+
+"""
 Query generation type-related placeholder replacements.
 """
 const DEFAULT_TYPE_REPLACEMENTS = Dict{String, Dict{String, String}}()
@@ -59,6 +64,7 @@ Reads the contents of `language_directory` and populates the constants:
 function populate!(
         language_map,
         all_file_extensions,
+        default_type_mappings,
         default_type_replacements,
         string_delims,
         skip_children_types,
@@ -82,6 +88,7 @@ function populate!(
                 is_enabled = get(contents, "enabled", false)
                 _parsitter_name = get(contents, "parsitter-name", nothing)
                 _file_extensions = get(contents, "file-extensions", nothing)
+                _type_mappings = get(contents, "type-mappings", nothing)
                 _type_replacements = get(contents, "type-replacements", nothing)
                 _string_delims = get(contents, "string-delim", nothing)
                 _skip_children_types = get(contents, "skip-children-types", nothing)
@@ -91,6 +98,7 @@ function populate!(
                 # Checks of the fields presence
                 @assert !isnothing(_parsitter_name) "Missing \"parsitter-name\" field @$file"
                 @assert !isnothing(_file_extensions) "Missing \"file-extensions\" field @$file"
+                @assert !isnothing(_type_mappings) "Missing \"type-mappings\" field @$file"
                 @assert !isnothing(_type_replacements) "Missing \"type-replacements\" field @$file"
                 @assert !isnothing(_string_delims) "Missing \"string-delim\" field @$file"
                 @assert !isnothing(_skip_children_types) "Missing \"skip-children-types\" field @$file"
@@ -99,11 +107,13 @@ function populate!(
                 @assert !isnothing(_skip_content_ts_types) "Missing \"skip-content-ts-types\" field @$file"
                 # Checks of the fields values
                 @assert !isempty(_file_extensions) "Empty\"file-extensions\" value @$file"
+                @assert !isempty(_type_mappings) "Empty \"type-mappings\" value @$file"
                 @assert !isempty(_type_replacements) "Empty \"type-replacements\" value @$file"
                 # Fill in the globals
                 if is_enabled
                     push!(language_map, _parsitter_name)
                     push!(all_file_extensions, _parsitter_name => _file_extensions)
+                    push!(default_type_mappings, _parsitter_name => _type_mappings)
                     push!(default_type_replacements, _parsitter_name => _type_replacements)
                     push!(string_delims, _parsitter_name => _string_delims)
                     push!(skip_children_types, _parsitter_name => _skip_children_types)

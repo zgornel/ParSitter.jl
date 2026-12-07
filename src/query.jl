@@ -96,6 +96,12 @@ used for the head as well as children. Usually, nodes are `::String`s.
     children::Vector{TreeQueryExpr}
 end
 
+Base.show(io::IO, e::TreeQueryExpr{T}) where {T} = begin
+    n = length(e.children)
+    print(io, "TreeQueryExpr{$T}($(e.head), $n children)")
+end
+
+
 AbstractTrees.nodevalue(se::TreeQueryExpr) = _query_node_value(se.head)
 AbstractTrees.nodevalue(se::TreeQueryExpr{TreeQueryNode}) = _query_node_value(se.head), _query_node_type(se.head)
 AbstractTrees.children(se::TreeQueryExpr) = se.children

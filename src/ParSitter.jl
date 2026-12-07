@@ -15,6 +15,7 @@ function __init__()
     return populate!(
         LANGUAGES,
         FILE_EXTENSIONS,
+        DEFAULT_TYPE_MAPPINGS,
         DEFAULT_TYPE_REPLACEMENTS,
         STRING_DELIMS,
         SKIP_CHILDREN_TYPES,
