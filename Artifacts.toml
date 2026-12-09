@@ -1,9 +1,9 @@
 [parsitter-language-map]
-git-tree-sha1 = "a0aaa943650fa6037bb13aec077a29f519a41279"
+git-tree-sha1 = "c46e5f0bd1e669189234e5d9c677c3b2ac928041"
 
     [[parsitter-language-map.download]]
-    sha256 = "d3b28bad2ec2306ab3ffcde01d3272aed022f046f1872a2f5185fa5903fd6d18"
-    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/master/language_map/language_map.tar.gz"
+    sha256 = "6f3fb4ea2177be0b43d2178494bfe2d3db0eac1b35752d880ed6b3d126277ca4"
+    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/dffa1741fb925e9689261dca0880749e7e7d826e/language_map/language_map.tar.gz"
 
 [[tree-sitter]]
 arch = "x86_64"
@@ -12,7 +12,7 @@ os = "linux"
 
     [[tree-sitter.download]]
     sha256 = "a24427d5f7dfe60556580a3da175f4d17044bfae5376f5bb85a1f087c283a647"
-    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/master/tree-sitter/tree-sitter-linux-x64.tar.gz"
+    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/dffa1741fb925e9689261dca0880749e7e7d826e/tree-sitter/tree-sitter-linux-x64.tar.gz"
 [[tree-sitter]]
 arch = "aarch64"
 git-tree-sha1 = "2f640c5f552329059c39c6471b4ce8181f8cb7a9"
@@ -20,7 +20,7 @@ os = "linux"
 
     [[tree-sitter.download]]
     sha256 = "089dea3757a589822510a2be5bad034c0e9602000bf9581f9abd89a63563c1e4"
-    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/master/tree-sitter/tree-sitter-linux-arm64.tar.gz"
+    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/dffa1741fb925e9689261dca0880749e7e7d826e/tree-sitter/tree-sitter-linux-arm64.tar.gz"
 [[tree-sitter]]
 arch = "x86_64"
 git-tree-sha1 = "520e51e19a5724d2dc9ca876df13118291d811b0"
@@ -28,7 +28,7 @@ os = "macos"
 
     [[tree-sitter.download]]
     sha256 = "0e018ddb39c020c5f7363ef476a4d30e9f980e6192aca7f0d50165e90a1dc399"
-    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/master/tree-sitter/tree-sitter-macos-x64.tar.gz"
+    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/dffa1741fb925e9689261dca0880749e7e7d826e/tree-sitter/tree-sitter-macos-x64.tar.gz"
 [[tree-sitter]]
 arch = "aarch64"
 git-tree-sha1 = "8c73f2e47df52d5b67106a599d567c02485a5fff"
@@ -36,7 +36,7 @@ os = "macos"
 
     [[tree-sitter.download]]
     sha256 = "1ba9b10d4940c73f49194978aeb0d09f66d150403a3b03b9c0ae35e5c34ce0e2"
-    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/master/tree-sitter/tree-sitter-macos-arm64.tar.gz"
+    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/dffa1741fb925e9689261dca0880749e7e7d826e/tree-sitter/tree-sitter-macos-arm64.tar.gz"
 [[tree-sitter]]
 arch = "x86_64"
 git-tree-sha1 = "e84e76e8f1849112fd2792933e1650cda0625e09"
@@ -44,7 +44,7 @@ os = "windows"
 
     [[tree-sitter.download]]
     sha256 = "f4ac7cebd25ef9165d8f9ea4b30966138da113e5a6e9a230ee2027b4f4e59c02"
-    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/master/tree-sitter/tree-sitter-windows-x64.tar.gz"
+    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/dffa1741fb925e9689261dca0880749e7e7d826e/tree-sitter/tree-sitter-windows-x64.tar.gz"
 
 [[tree-sitter-grammars]]
 arch = "x86_64"
@@ -54,7 +54,7 @@ os = "linux"
 
     [[tree-sitter-grammars.download]]
     sha256 = "f77772c49bd027b33d880c45fb796c1057ce7601026084fa6b47f0e67b173e32"
-    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/master/grammars/tree-sitter-grammars-x86_64-linux-gnu.tar.gz"
+    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/dffa1741fb925e9689261dca0880749e7e7d826e/grammars/tree-sitter-grammars-x86_64-linux-gnu.tar.gz"
 [[tree-sitter-grammars]]
 arch = "aarch64"
 git-tree-sha1 = "dcb180aed3e3d21d10478be107fc59b1e384639b"
@@ -63,7 +63,7 @@ os = "linux"
 
     [[tree-sitter-grammars.download]]
     sha256 = "574bdc053204dabed78d7242f53d95b1cf645a53b87296fd7167dde072343aad"
-    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/master/grammars/tree-sitter-grammars-aarch64-linux-gnu.tar.gz"
+    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/dffa1741fb925e9689261dca0880749e7e7d826e/grammars/tree-sitter-grammars-aarch64-linux-gnu.tar.gz"
 [[tree-sitter-grammars]]
 arch = "x86_64"
 git-tree-sha1 = "2a7b342bcad9c537f934aa3a68966121b42c619e"
@@ -71,7 +71,7 @@ os = "macos"
 
     [[tree-sitter-grammars.download]]
     sha256 = "41f11dc3853e4d21f9f71efa8573d0542e0c64044fc6d1dc437a62358f006985"
-    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/master/grammars/tree-sitter-grammars-x86_64-apple-darwin.tar.gz"
+    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/dffa1741fb925e9689261dca0880749e7e7d826e/grammars/tree-sitter-grammars-x86_64-apple-darwin.tar.gz"
 [[tree-sitter-grammars]]
 arch = "aarch64"
 git-tree-sha1 = "542cc83d2e952158506626b2feb3f9501fae941d"
@@ -79,7 +79,7 @@ os = "macos"
 
     [[tree-sitter-grammars.download]]
     sha256 = "163736e1c470a8713c8c55ab14ac9f4590623e5560dd861e5d40bea32fb037bb"
-    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/master/grammars/tree-sitter-grammars-aarch64-apple-darwin.tar.gz"
+    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/dffa1741fb925e9689261dca0880749e7e7d826e/grammars/tree-sitter-grammars-aarch64-apple-darwin.tar.gz"
 [[tree-sitter-grammars]]
 arch = "x86_64"
 git-tree-sha1 = "8237e22ca6fd0122b688fa1d43e8ee115670ea8d"
@@ -87,4 +87,4 @@ os = "windows"
 
     [[tree-sitter-grammars.download]]
     sha256 = "ad9aeb5eabb05c30906a8dec829271c3e99fb35e2bd17852fbe41b10ba93ab95"
-    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/master/grammars/tree-sitter-grammars-x86_64-w64-mingw32.tar.gz"
+    url = "https://github.com/zgornel/ParSitter.jl_artifacts/raw/dffa1741fb925e9689261dca0880749e7e7d826e/grammars/tree-sitter-grammars-x86_64-w64-mingw32.tar.gz"
