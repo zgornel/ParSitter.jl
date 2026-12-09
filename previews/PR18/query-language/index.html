@@ -77,21 +77,21 @@ print_tree(out.query_tree)
 println(&quot;has_errors = &quot;, out.parsed.has_errors)
 println(&quot;matches = &quot;, count(first, out.results))
 println(&quot;name = &quot;, get_capture(out.results, &quot;name&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">--- stand-in source ---
-def name_F9ilLF82z8():
+def X():
     return 0
 
 --- symbol map ---
-Dict{Any, Any}(&quot;0&quot; =&gt; (&quot;NUMBER&quot;, false), &quot;name_F9ilLF82z8&quot; =&gt; (&quot;IDENTIFIER&quot;, true))
+Dict{Any, Any}((row = &quot;1:1&quot;, col = &quot;11:12&quot;) =&gt; (&quot;&quot;, &quot;NUMBER&quot;, false), (row = &quot;0:0&quot;, col = &quot;4:5&quot;) =&gt; (&quot;name&quot;, &quot;IDENTIFIER&quot;, true))
 --- query tree ---
 (&quot;*&quot;, &quot;function_definition&quot;)
 ├─ (&quot;@name&quot;, &quot;identifier&quot;)
 ├─ (&quot;*&quot;, &quot;parameters&quot;)
 └─ (&quot;*&quot;, &quot;block&quot;)
    └─ (&quot;*&quot;, &quot;return_statement&quot;)
-      └─ (&quot;*&quot;, &quot;integer&quot;)
+      └─ (&quot;*&quot;, &quot;integer | float&quot;)
 has_errors = false
-matches = 1
-name = Any[&quot;hello&quot;]</code></pre><h3 id="What-comes-back"><a class="docs-heading-anchor" href="#What-comes-back">What comes back</a><a id="What-comes-back-1"></a><a class="docs-heading-anchor-permalink" href="#What-comes-back" title="Permalink"></a></h3><p><code>parse_code_snippet_to_query</code> returns three values. Unpack all three. Two values throw <code>DimensionMismatch</code>.</p><ol><li>The query tree. A named placeholder becomes <code>@name</code>. An unnamed one becomes <code>*</code>. The node&#39;s type is the tree-sitter type.</li><li>The symbol map, from stand-in text to <code>(capture type, was named)</code>. The random suffix changes on every call, so read it from this map. The query tree stores <code>@name</code>. The suffix is gone before matching.</li><li>The stand-in source that was parsed. Print it when a query matches nothing. A placeholder that damaged the snippet shows up here.</li></ol><p>The stand-in replaces each placeholder with real code, then parses that code. A named identifier becomes the capture name, <code>_</code>, and ten random characters. The suffix keeps two placeholders from producing the same token.</p><p>Single-child wrappers are dropped, up to three of them. Pruning stops at the first node with several children, and that node is the query root. In the tree above, the Python <code>module</code> wrapper is gone and the root is <code>function_definition</code>, which is why the pattern finds a function nested in a file.</p><p><code>match_type = :speculative</code> asks for one pairing. This function lines up in only one way, so <code>:strict</code> captures the same name.</p><h2 id="Capture-types"><a class="docs-heading-anchor" href="#Capture-types">Capture types</a><a id="Capture-types-1"></a><a class="docs-heading-anchor-permalink" href="#Capture-types" title="Permalink"></a></h2><p><code>{{name::TYPE}}</code> and <code>{{::TYPE}}</code> accept these types. A whole-subtree type captures that node and does not look at its children.</p><pre><code class="language-julia hljs">using ParSitter
+matches = 0
+name = nothing</code></pre><h3 id="What-comes-back"><a class="docs-heading-anchor" href="#What-comes-back">What comes back</a><a id="What-comes-back-1"></a><a class="docs-heading-anchor-permalink" href="#What-comes-back" title="Permalink"></a></h3><p><code>parse_code_snippet_to_query</code> returns three values. Unpack all three. Two values throw <code>DimensionMismatch</code>.</p><ol><li>The query tree. A named placeholder becomes <code>@name</code>. An unnamed one becomes <code>*</code>. The node&#39;s type is the tree-sitter type.</li><li>The symbol map, from stand-in text to <code>(capture type, was named)</code>. The random suffix changes on every call, so read it from this map. The query tree stores <code>@name</code>. The suffix is gone before matching.</li><li>The stand-in source that was parsed. Print it when a query matches nothing. A placeholder that damaged the snippet shows up here.</li></ol><p>The stand-in replaces each placeholder with real code, then parses that code. A named identifier becomes the capture name, <code>_</code>, and ten random characters. The suffix keeps two placeholders from producing the same token.</p><p>Single-child wrappers are dropped, up to three of them. Pruning stops at the first node with several children, and that node is the query root. In the tree above, the Python <code>module</code> wrapper is gone and the root is <code>function_definition</code>, which is why the pattern finds a function nested in a file.</p><p><code>match_type = :speculative</code> asks for one pairing. This function lines up in only one way, so <code>:strict</code> captures the same name.</p><h2 id="Capture-types"><a class="docs-heading-anchor" href="#Capture-types">Capture types</a><a id="Capture-types-1"></a><a class="docs-heading-anchor-permalink" href="#Capture-types" title="Permalink"></a></h2><p><code>{{name::TYPE}}</code> and <code>{{::TYPE}}</code> accept these types. A whole-subtree type captures that node and does not look at its children.</p><pre><code class="language-julia hljs">using ParSitter
 
 for language in sort!(collect(ParSitter.LANGUAGES))
     whole = ParSitter.SKIP_CHILDREN_TYPES[language]
@@ -102,19 +102,19 @@ for language in sort!(collect(ParSitter.LANGUAGES))
 end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">c
   extensions: .h, .c
   whole subtree: (none)
-  types: BOOLEAN, COMMENT, FUNCTION, IDENTIFIER, NUMBER, STRING, TYPE, VARIABLE
+  types: BOOLEAN, CHAR, COMMENT, FUNCTION, IDENTIFIER, NUMBER, STRING, TYPE
 c_sharp
   extensions: .cs
   whole subtree: (none)
-  types: BOOLEAN, COMMENT, FUNCTION, IDENTIFIER, NUMBER, STRING, VARIABLE
+  types: BOOLEAN, CHAR, COMMENT, EXPRESSION, FUNCTION, IDENTIFIER, NUMBER, STRING, TYPE
 julia
   extensions: .jl
   whole subtree: (none)
-  types: BOOLEAN, COMMENT, FUNCTION, IDENTIFIER, NUMBER, STRING, VARIABLE
+  types: ARGUMENT_LIST, BOOLEAN, CHAR, COMMENT, FUNCTION, IDENTIFIER, NUMBER, STRING, SYMBOL
 python
   extensions: .py
-  whole subtree: BLOCK, EXPRESSION, ARGUMENT_LIST, PATTERN_LIST, DOTTED_NAME
-  types: ARGUMENT_LIST, BLOCK, BOOLEAN, COMMENT, DOTTED_NAME, EXPRESSION, FUNCTION, IDENTIFIER, NUMBER, PATTERN_LIST, STRING, VARIABLE
+  whole subtree: BLOCK, EXPRESSION, ARGUMENT_LIST, PARAMETERS, PATTERN_LIST, DOTTED_NAME
+  types: ARGUMENT_LIST, BLOCK, BOOLEAN, COMMENT, DOTTED_NAME, EXPRESSION, FUNCTION, IDENTIFIER, NUMBER, PARAMETERS, PATTERN_LIST, STRING
 r
   extensions: .r, .R
   whole subtree: R_FORMULA
@@ -129,12 +129,12 @@ try
     println(&quot;parsed&quot;)
 catch err
     println(sprint(showerror, err))
-end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">AssertionError: NOPE not found in replaceable entities for language python</code></pre><h2 id="Inserting-a-fixed-piece-of-code"><a class="docs-heading-anchor" href="#Inserting-a-fixed-piece-of-code">Inserting a fixed piece of code</a><a id="Inserting-a-fixed-piece-of-code-1"></a><a class="docs-heading-anchor-permalink" href="#Inserting-a-fixed-piece-of-code" title="Permalink"></a></h2><p><code>{{token}}</code>, with no <code>::</code>, is replaced from <code>custom_replacements</code>. The inserted text is ordinary code, and nothing is captured for that token.</p><pre><code class="language-julia hljs">code = &quot;x = 1 + 2\n&quot;
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">ArgumentError: NOPE not found in replaceable entities for language python</code></pre><h2 id="Inserting-a-fixed-piece-of-code"><a class="docs-heading-anchor" href="#Inserting-a-fixed-piece-of-code">Inserting a fixed piece of code</a><a id="Inserting-a-fixed-piece-of-code-1"></a><a class="docs-heading-anchor-permalink" href="#Inserting-a-fixed-piece-of-code" title="Permalink"></a></h2><p><code>{{token}}</code>, with no <code>::</code>, is replaced from <code>custom_replacements</code>. The inserted text is ordinary code, and nothing is captured for that token.</p><pre><code class="language-julia hljs">code = &quot;x = 1 + 2\n&quot;
 snippet = &quot;x = {{expr}}&quot;
 out = run_code(code, &quot;julia&quot;, snippet; replacements = Dict(&quot;expr&quot; =&gt; &quot;1 + 2&quot;))
 println(out.generated)
 println(&quot;matches = &quot;, count(first, out.results))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">x = 1 + 2
-matches = 1</code></pre><p>A <code>{{token}}</code> with no entry throws <code>ArgumentError</code>.</p><pre><code class="language-julia hljs">using ParSitter
+matches = 0</code></pre><p>A <code>{{token}}</code> with no entry throws <code>ArgumentError</code>.</p><pre><code class="language-julia hljs">using ParSitter
 
 try
     parse_code_snippet_to_query(&quot;{{expr}}&quot;, &quot;julia&quot;)
@@ -148,7 +148,7 @@ println(&quot;--- stand-in source ---&quot;)
 println(generated)
 println(&quot;query tree is nothing: &quot;, query_tree === nothing)
 query_tree === nothing || print_tree(query_tree)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">--- stand-in source ---
-def name_g4IME9hM8J(:
+def X(:
 query tree is nothing: false
 (&quot;*&quot;, &quot;function_definition&quot;)
 ├─ (&quot;@name&quot;, &quot;identifier&quot;)
@@ -158,4 +158,4 @@ mermaid.initialize({
     startOnLoad: true,
     theme: "neutral"
 });
-</script></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../parsing/">« Parsing source</a><a class="docs-footer-nextpage" href="../cookbook/">Cookbook »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Sunday 6 December 2026 20:06">Sunday 6 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+</script></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../parsing/">« Parsing source</a><a class="docs-footer-nextpage" href="../cookbook/">Cookbook »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Wednesday 9 December 2026 19:39">Wednesday 9 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
