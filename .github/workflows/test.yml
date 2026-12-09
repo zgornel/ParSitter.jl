@@ -15,7 +15,7 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, ubuntu-26.04-arm, macos-latest, macos-26-intel, windows-latest]
-        julia-version: ['1', '1.12']
+        julia-version: ['1', '1.13']
         julia-arch: [x64, aarch64]
         exclude:
           - os: windows-latest
