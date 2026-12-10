@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Advanced matching · ParSitter</title><meta name="title" content="Advanced matching · ParSitter"/><meta property="og:title" content="Advanced matching · ParSitter"/><meta property="twitter:title" content="Advanced matching · ParSitter"/><meta name="description" content="Documentation for ParSitter."/><meta property="og:description" content="Documentation for ParSitter."/><meta property="twitter:description" content="Documentation for ParSitter."/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">ParSitter</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Introduction</a></li><li><a class="tocitem" href="../getting-started/">Getting started</a></li><li><a class="tocitem" href="../concepts/">Concepts</a></li><li><a class="tocitem" href="../match-modes/">Match modes</a></li><li><a class="tocitem" href="../parsing/">Parsing source</a></li><li><a class="tocitem" href="../query-language/">Query language</a></li><li><a class="tocitem" href="../cookbook/">Cookbook</a></li><li class="is-active"><a class="tocitem" href>Advanced matching</a><ul class="internal"><li><a class="tocitem" href="#Two-ways-to-read-a-tuple"><span>Two ways to read a tuple</span></a></li><li><a class="tocitem" href="#Compare-values-your-own-way"><span>Compare values your own way</span></a></li><li><a class="tocitem" href="#One-capture-name,-one-place"><span>One capture name, one place</span></a></li><li><a class="tocitem" href="#Several-values-under-one-name"><span>Several values under one name</span></a></li><li><a class="tocitem" href="#Your-own-node-type"><span>Your own node type</span></a></li><li><a class="tocitem" href="#The-match-cache"><span>The match cache</span></a></li></ul></li><li><a class="tocitem" href="../api/">API reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Advanced matching</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Advanced matching</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/zgornel/ParSitter.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/zgornel/ParSitter.jl/blob/master/docs/src/advanced.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Advanced-matching"><a class="docs-heading-anchor" href="#Advanced-matching">Advanced matching</a><a id="Advanced-matching-1"></a><a class="docs-heading-anchor-permalink" href="#Advanced-matching" title="Permalink"></a></h1><p>These topics are easier after the <a href="../cookbook/#Cookbook">Cookbook</a>, and none of them require a parser.</p><h2 id="Two-ways-to-read-a-tuple"><a class="docs-heading-anchor" href="#Two-ways-to-read-a-tuple">Two ways to read a tuple</a><a id="Two-ways-to-read-a-tuple-1"></a><a class="docs-heading-anchor-permalink" href="#Two-ways-to-read-a-tuple" title="Permalink"></a></h2><p><a href="../api/#ParSitter.build_tq_tree"><code>build_tq_tree</code></a> treats the first item as the node and the rest as children. <code>convert(TreeQueryExpr, tuple)</code> follows the AbstractTrees default: the node value is the whole tuple, and each item is a child. Converting back to a tuple makes the difference obvious.</p><pre><code class="language-julia hljs">using ParSitter, AbstractTrees
+
+println(&quot;S-expression: &quot;, repr(convert(Tuple, build_tq_tree((1, 2, 3)))))
+println(&quot;AbstractTrees default:&quot;)
+print_tree(convert(TreeQueryExpr, (1, 2, 3)))
+println(repr(convert(Tuple, convert(TreeQueryExpr, (1, 2, 3)))))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">S-expression: (1, 2, 3)
+AbstractTrees default:
+(1, 2, 3)
+├─ 1
+├─ 2
+└─ 3
+((1, 2, 3), 1, 2, 3)</code></pre><p>The S-expression form is the one the capture syntax on <a href="../getting-started/#Getting-started">Getting started</a> uses. The AbstractTrees form is useful when the tuple already came from another tree and the whole tuple is the node&#39;s identity.</p><h2 id="Compare-values-your-own-way"><a class="docs-heading-anchor" href="#Compare-values-your-own-way">Compare values your own way</a><a id="Compare-values-your-own-way-1"></a><a class="docs-heading-anchor-permalink" href="#Compare-values-your-own-way" title="Permalink"></a></h2><p><code>node_equality_function</code> receives the two extracted values. <code>query_tree_nodevalue</code> can shape the query text before that comparison. Here both sides are lowercased, and the stored capture keeps the target&#39;s original text.</p><pre><code class="language-julia hljs">using ParSitter
+
+function query_text(node)
+    capture = ParSitter.is_capture_node(node)
+    text = capture.is_match ? split(node.head, &quot;@&quot;)[1] : node.head
+    return lowercase(string(text))
+end
+
+function skip_node(target, query_tree)
+    text = query_text(query_tree)
+    capture = ParSitter.is_capture_node(query_tree)
+    return capture.is_match &amp;&amp; isempty(text)
+end
+
+target_text(node) = lowercase(string(node.head))
+capture_text(node) = string(node.head)
+
+target = build_tq_tree((&quot;Add&quot;, &quot;X&quot;, &quot;Y&quot;))
+query_tree = build_tq_tree((&quot;add&quot;, &quot;@left&quot;, &quot;y&quot;))
+result = match_tree(
+    target, query_tree;
+    target_tree_nodevalue = target_text,
+    query_tree_nodevalue = query_text,
+    capture_function = capture_text,
+    node_comparison_yields_true = skip_node,
+)
+println(&quot;matched = &quot;, result[1])
+println(&quot;left = &quot;, get_capture(result, &quot;left&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">matched = true
+left = X</code></pre><p>This <code>skip_node</code> accepts a bare capture. A <code>*</code> in the query is compared as the text <code>*</code>. The query above has no <code>*</code>. The version on <a href="../getting-started/#Getting-started">Getting started</a> also treats <code>*</code> as a wildcard. The <a href="../query-language/#Query-language">Query language</a> helpers are the same idea for code: they compare a pair <code>(text, type)</code>.</p><h2 id="One-capture-name,-one-place"><a class="docs-heading-anchor" href="#One-capture-name,-one-place">One capture name, one place</a><a id="One-capture-name,-one-place-1"></a><a class="docs-heading-anchor-permalink" href="#One-capture-name,-one-place" title="Permalink"></a></h2><p>A query may mention a capture name once. <a href="../api/#ParSitter.query"><code>query</code></a> checks before it matches, and throws <code>ErrorException</code> when a name is repeated. The check walks the query tree with <code>is_capture_node</code>.</p><pre><code class="language-julia hljs">using ParSitter
+
+try
+    query(build_tq_tree((&quot;a&quot;, &quot;b&quot;)), build_tq_tree((&quot;@v&quot;, &quot;@v&quot;)))
+    println(&quot;matched&quot;)
+catch err
+    println(sprint(showerror, err))
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Found non-unique capture keys in query</code></pre><p><code>ParSitter.check_tq_tree(query_tree)</code> runs that check on its own.</p><h2 id="Several-values-under-one-name"><a class="docs-heading-anchor" href="#Several-values-under-one-name">Several values under one name</a><a id="Several-values-under-one-name-1"></a><a class="docs-heading-anchor-permalink" href="#Several-values-under-one-name" title="Permalink"></a></h2><p>The second element of a result triple is the <code>MultiDict</code>. <a href="../match-modes/#Match-modes">Match modes</a> runs <code>(&quot;nums&quot;, &quot;@a&quot;, &quot;@b&quot;)</code> against <code>(&quot;nums&quot;, &quot;1&quot;, &quot;2&quot;, &quot;3&quot;)</code> and prints the lists. Each pairing is merged in. A text already stored for that key is dropped, so <code>a</code> and <code>b</code> are two lists of unique texts. <a href="../api/#ParSitter.get_capture"><code>get_capture</code></a> reads them, and on a <code>query</code> vector it skips the nodes that missed.</p><p><code>:speculative</code> keeps the first pairing. The recipes use it so the values belong to that one pairing.</p><h2 id="Your-own-node-type"><a class="docs-heading-anchor" href="#Your-own-node-type">Your own node type</a><a id="Your-own-node-type-1"></a><a class="docs-heading-anchor-permalink" href="#Your-own-node-type" title="Permalink"></a></h2><p>Any AbstractTrees tree can be a target or a query. <code>build_tq_tree</code> is only a convenience for tuples. For your own node type, pass <code>target_tree_nodevalue</code> and <code>query_tree_nodevalue</code> that return the values you want compared, and a <code>capture_function</code> that returns what you want stored. The string helpers in <a href="../getting-started/#Getting-started">Getting started</a> are a complete example of that adaptation: the node is a <code>TreeQueryExpr</code>, and the helpers read <code>node.head</code>.</p><p>The marker used by the default <code>is_capture_node</code> is <code>@</code>. Pass your own <code>is_capture_node</code> when the marker should be something else. The keyword is forwarded by both <a href="../api/#ParSitter.match_tree"><code>match_tree</code></a> and <a href="../api/#ParSitter.query"><code>query</code></a>.</p><h2 id="The-match-cache"><a class="docs-heading-anchor" href="#The-match-cache">The match cache</a><a id="The-match-cache-1"></a><a class="docs-heading-anchor-permalink" href="#The-match-cache" title="Permalink"></a></h2><p><a href="../api/#ParSitter.match_tree"><code>match_tree</code></a> and <a href="../api/#ParSitter.query"><code>query</code></a> take a <code>match_cache</code>. Leave it unset. Each search starts with an empty <code>Dict</code>, and that one search shares the dict so a node pair is compared once.</p><p>The key is the object identity of the two nodes and the <code>match_type</code>. It does not record the node-value, equality, skip, or capture functions. Passing the same dict into a later search is safe only when those functions are the ones that filled it, the nodes are the same objects, and <code>match_type</code> is the same. A newly built tree misses, even when the shape matches. A different <code>match_type</code> misses too.</p><p>A hit returns the stored capture dict. Changing that dict changes the cache.</p><pre><code class="language-julia hljs">using ParSitter
+
+function query_text(node)
+    capture = ParSitter.is_capture_node(node)
+    return capture.is_match ? split(node.head, &quot;@&quot;)[1] : node.head
+end
+
+function skip_node(target, query_tree)
+    text = query_text(query_tree)
+    capture = ParSitter.is_capture_node(query_tree)
+    return (capture.is_match &amp;&amp; isempty(text)) || text == &quot;*&quot;
+end
+
+target_text(node) = string(node.head)
+capture_text(node) = string(node.head)
+
+cache = Dict()
+target = build_tq_tree((&quot;add&quot;, &quot;x&quot;, &quot;y&quot;))
+query_tree = build_tq_tree((&quot;add&quot;, &quot;x@left&quot;, &quot;y&quot;))
+first = match_tree(
+    target, query_tree;
+    match_cache = cache,
+    target_tree_nodevalue = target_text,
+    query_tree_nodevalue = query_text,
+    capture_function = capture_text,
+    node_comparison_yields_true = skip_node,
+)
+println(&quot;first = &quot;, get_capture(first, &quot;left&quot;))
+reused = match_tree(
+    target, query_tree;
+    match_cache = cache,
+    target_tree_nodevalue = target_text,
+    query_tree_nodevalue = query_text,
+    capture_function = _ -&gt; &quot;other&quot;,
+    node_comparison_yields_true = skip_node,
+)
+println(&quot;reused = &quot;, get_capture(reused, &quot;left&quot;))
+again = match_tree(
+    build_tq_tree((&quot;add&quot;, &quot;z&quot;, &quot;y&quot;)),
+    build_tq_tree((&quot;add&quot;, &quot;z@left&quot;, &quot;y&quot;));
+    match_cache = cache,
+    target_tree_nodevalue = target_text,
+    query_tree_nodevalue = query_text,
+    capture_function = capture_text,
+    node_comparison_yields_true = skip_node,
+)
+println(&quot;new tree = &quot;, get_capture(again, &quot;left&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">first = x
+reused = x
+new tree = z</code></pre><p><code>first</code> stores <code>x</code>. The second call asks to store <code>other</code>, and the cache still returns <code>x</code>. The third call builds new nodes, misses the cache, and stores <code>z</code>.</p><script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/+esm';
+mermaid.initialize({
+    startOnLoad: true,
+    theme: "neutral"
+});
+</script></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../cookbook/">« Cookbook</a><a class="docs-footer-nextpage" href="../api/">API reference »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 10 December 2026 20:05">Thursday 10 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
