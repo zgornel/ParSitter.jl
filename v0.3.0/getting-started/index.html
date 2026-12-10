@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Getting started · ParSitter</title><meta name="title" content="Getting started · ParSitter"/><meta property="og:title" content="Getting started · ParSitter"/><meta property="twitter:title" content="Getting started · ParSitter"/><meta name="description" content="Documentation for ParSitter."/><meta property="og:description" content="Documentation for ParSitter."/><meta property="twitter:description" content="Documentation for ParSitter."/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">ParSitter</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Introduction</a></li><li class="is-active"><a class="tocitem" href>Getting started</a><ul class="internal"><li><a class="tocitem" href="#Two-trees"><span>Two trees</span></a></li><li><a class="tocitem" href="#A-match"><span>A match</span></a></li><li><a class="tocitem" href="#Capture-whatever-is-there"><span>Capture whatever is there</span></a></li><li><a class="tocitem" href="#Search-every-subtree"><span>Search every subtree</span></a></li></ul></li><li><a class="tocitem" href="../concepts/">Concepts</a></li><li><a class="tocitem" href="../match-modes/">Match modes</a></li><li><a class="tocitem" href="../parsing/">Parsing source</a></li><li><a class="tocitem" href="../query-language/">Query language</a></li><li><a class="tocitem" href="../cookbook/">Cookbook</a></li><li><a class="tocitem" href="../advanced/">Advanced matching</a></li><li><a class="tocitem" href="../api/">API reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Getting started</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Getting started</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/zgornel/ParSitter.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/zgornel/ParSitter.jl/blob/master/docs/src/getting-started.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Getting-started"><a class="docs-heading-anchor" href="#Getting-started">Getting started</a><a id="Getting-started-1"></a><a class="docs-heading-anchor-permalink" href="#Getting-started" title="Permalink"></a></h1><p>Match two trees made of strings. Parsing comes once this shape is familiar.</p><p>A <strong>target</strong> is the data you search. A <strong>query</strong> is the pattern. In an S-expression the first item is the node and the rest are its children, so <code>(&quot;add&quot;, &quot;x&quot;, &quot;y&quot;)</code> is <code>add</code> with children <code>x</code> and <code>y</code>.</p><h2 id="Two-trees"><a class="docs-heading-anchor" href="#Two-trees">Two trees</a><a id="Two-trees-1"></a><a class="docs-heading-anchor-permalink" href="#Two-trees" title="Permalink"></a></h2><pre><code class="language-julia hljs">using ParSitter, AbstractTrees
+
+target = build_tq_tree((&quot;add&quot;, &quot;x&quot;, &quot;y&quot;))
+query_tree = build_tq_tree((&quot;add&quot;, &quot;x@left&quot;, &quot;y&quot;))
+print_tree(target)
+print_tree(query_tree)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">&quot;add&quot;
+├─ &quot;x&quot;
+└─ &quot;y&quot;
+&quot;add&quot;
+├─ &quot;x@left&quot;
+└─ &quot;y&quot;</code></pre><p><code>x@left</code> is a capture. The text before <code>@</code> has to equal the text you take from the target. The text after <code>@</code> is the name you look up.</p><h2 id="A-match"><a class="docs-heading-anchor" href="#A-match">A match</a><a id="A-match-1"></a><a class="docs-heading-anchor-permalink" href="#A-match" title="Permalink"></a></h2><p>The matcher does not assume a node is the text you want. You pass functions that pull the text out. <a href="../concepts/#Concepts">Concepts</a> is the full keyword list. For these trees:</p><ul><li><code>target_text</code> and <code>query_text</code> are the values that have to be equal.</li><li><code>query_text</code> drops <code>@name</code>, so <code>x@left</code> is compared as <code>x</code>.</li><li><code>skip_node</code> is true for a bare <code>@name</code> or a <code>*</code>. Either one matches any text.</li><li><code>capture_text</code> is the value that gets stored.</li></ul><p>Later blocks on this page reuse the four functions. Copy this block if you want to rerun one of them in a REPL.</p><pre><code class="language-julia hljs">using ParSitter
+
+function query_text(node)
+    capture = ParSitter.is_capture_node(node)
+    return capture.is_match ? split(node.head, &quot;@&quot;)[1] : node.head
+end
+
+function skip_node(target, query_tree)
+    text = query_text(query_tree)
+    capture = ParSitter.is_capture_node(query_tree)
+    return (capture.is_match &amp;&amp; isempty(text)) || text == &quot;*&quot;
+end
+
+target_text(node) = string(node.head)
+capture_text(node) = string(node.head)
+
+target = build_tq_tree((&quot;add&quot;, &quot;x&quot;, &quot;y&quot;))
+query_tree = build_tq_tree((&quot;add&quot;, &quot;x@left&quot;, &quot;y&quot;))
+result = match_tree(
+    target, query_tree;
+    target_tree_nodevalue = target_text,
+    query_tree_nodevalue = query_text,
+    capture_function = capture_text,
+    node_comparison_yields_true = skip_node,
+)
+println(&quot;matched = &quot;, result[1])
+println(&quot;left = &quot;, get_capture(result, &quot;left&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">matched = true
+left = x</code></pre><p><code>result</code> is <code>(matched, captures, target)</code>. <a href="../api/#ParSitter.get_capture"><code>get_capture</code></a> reads one name. One stored value comes back as that value, here <code>x</code>.</p><p>A query text that differs is a miss, and <code>get_capture</code> returns <code>nothing</code>:</p><pre><code class="language-julia hljs">target = build_tq_tree((&quot;add&quot;, &quot;x&quot;, &quot;y&quot;))
+query_tree = build_tq_tree((&quot;add&quot;, &quot;z@left&quot;, &quot;y&quot;))
+result = match_tree(
+    target, query_tree;
+    target_tree_nodevalue = target_text,
+    query_tree_nodevalue = query_text,
+    capture_function = capture_text,
+    node_comparison_yields_true = skip_node,
+)
+println(&quot;matched = &quot;, result[1])
+println(&quot;left = &quot;, get_capture(result, &quot;left&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">matched = false
+left = nothing</code></pre><h2 id="Capture-whatever-is-there"><a class="docs-heading-anchor" href="#Capture-whatever-is-there">Capture whatever is there</a><a id="Capture-whatever-is-there-1"></a><a class="docs-heading-anchor-permalink" href="#Capture-whatever-is-there" title="Permalink"></a></h2><p><code>@left</code> has nothing in front of the <code>@</code>. <code>skip_node</code> accepts it against any text, and the capture stores the target text.</p><pre><code class="language-julia hljs">target = build_tq_tree((&quot;add&quot;, &quot;x&quot;, &quot;y&quot;))
+query_tree = build_tq_tree((&quot;add&quot;, &quot;@left&quot;, &quot;@right&quot;))
+result = match_tree(
+    target, query_tree;
+    target_tree_nodevalue = target_text,
+    query_tree_nodevalue = query_text,
+    capture_function = capture_text,
+    node_comparison_yields_true = skip_node,
+)
+println(&quot;matched = &quot;, result[1])
+println(&quot;left = &quot;, get_capture(result, &quot;left&quot;))
+println(&quot;right = &quot;, get_capture(result, &quot;right&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">matched = true
+left = x
+right = y</code></pre><h2 id="Search-every-subtree"><a class="docs-heading-anchor" href="#Search-every-subtree">Search every subtree</a><a id="Search-every-subtree-1"></a><a class="docs-heading-anchor-permalink" href="#Search-every-subtree" title="Permalink"></a></h2><p><a href="../api/#ParSitter.match_tree"><code>match_tree</code></a> tries the one node you hand it. <a href="../api/#ParSitter.query"><code>query</code></a> tries that node and every subtree. This program has two <code>add</code> nodes, and both are captured.</p><pre><code class="language-julia hljs">using AbstractTrees
+
+target = build_tq_tree((&quot;program&quot;, (&quot;add&quot;, &quot;x&quot;, &quot;y&quot;), (&quot;add&quot;, &quot;z&quot;, &quot;y&quot;)))
+query_tree = build_tq_tree((&quot;add&quot;, &quot;@left&quot;, &quot;y&quot;))
+print_tree(target)
+results = query(
+    target, query_tree;
+    target_tree_nodevalue = target_text,
+    query_tree_nodevalue = query_text,
+    capture_function = capture_text,
+    node_comparison_yields_true = skip_node,
+)
+println(&quot;visited = &quot;, length(results))
+println(&quot;matches = &quot;, count(first, results))
+println(&quot;left = &quot;, get_capture(results, &quot;left&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">&quot;program&quot;
+├─ &quot;add&quot;
+│  ├─ &quot;x&quot;
+│  └─ &quot;y&quot;
+└─ &quot;add&quot;
+   ├─ &quot;z&quot;
+   └─ &quot;y&quot;
+visited = 7
+matches = 2
+left = Any[&quot;x&quot;, &quot;z&quot;]</code></pre><p><code>visited</code> counts every node. <code>get_capture</code> keeps the hits. On a <code>query</code> result the values come back as a vector, here <code>Any[&quot;x&quot;, &quot;z&quot;]</code>, one entry from each <code>add</code>.</p><p><a href="../concepts/#Concepts">Concepts</a> names the pieces. <a href="../match-modes/#Match-modes">Match modes</a> is what you get when several pairings fit.</p><script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/+esm';
+mermaid.initialize({
+    startOnLoad: true,
+    theme: "neutral"
+});
+</script></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../">« Introduction</a><a class="docs-footer-nextpage" href="../concepts/">Concepts »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 10 December 2026 20:27">Thursday 10 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>

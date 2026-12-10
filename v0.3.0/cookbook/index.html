@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Cookbook · ParSitter</title><meta name="title" content="Cookbook · ParSitter"/><meta property="og:title" content="Cookbook · ParSitter"/><meta property="twitter:title" content="Cookbook · ParSitter"/><meta name="description" content="Documentation for ParSitter."/><meta property="og:description" content="Documentation for ParSitter."/><meta property="twitter:description" content="Documentation for ParSitter."/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">ParSitter</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Introduction</a></li><li><a class="tocitem" href="../getting-started/">Getting started</a></li><li><a class="tocitem" href="../concepts/">Concepts</a></li><li><a class="tocitem" href="../match-modes/">Match modes</a></li><li><a class="tocitem" href="../parsing/">Parsing source</a></li><li><a class="tocitem" href="../query-language/">Query language</a></li><li class="is-active"><a class="tocitem" href>Cookbook</a><ul class="internal"><li><a class="tocitem" href="#Python"><span>Python</span></a></li><li><a class="tocitem" href="#Julia"><span>Julia</span></a></li><li><a class="tocitem" href="#R"><span>R</span></a></li><li><a class="tocitem" href="#C"><span>C</span></a></li><li><a class="tocitem" href="#C#"><span>C#</span></a></li></ul></li><li><a class="tocitem" href="../advanced/">Advanced matching</a></li><li><a class="tocitem" href="../api/">API reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Cookbook</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Cookbook</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/zgornel/ParSitter.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/zgornel/ParSitter.jl/blob/master/docs/src/cookbook.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Cookbook"><a class="docs-heading-anchor" href="#Cookbook">Cookbook</a><a id="Cookbook-1"></a><a class="docs-heading-anchor-permalink" href="#Cookbook" title="Permalink"></a></h1><p>Each language has two recipes. A recipe parses one program and runs one snippet. <code>run_code</code> is the call from <a href="../query-language/#Query-language">Query language</a>, with that page&#39;s helpers filled in and <code>match_type = :speculative</code>. A query type written as <code>integer | float</code> matches either tree-sitter type, and the comparison ignores whitespace. Copy the helpers from there before you rerun a recipe in a REPL.</p><p>These patterns line up in one way, so the captured values belong to that one pairing. <a href="../api/#ParSitter.query"><code>query</code></a> still visits every subtree, which is why the Python recipe returns both imports. Each matching node adds its own values, in source order. Several pairings of a single node do not line up like that. See <a href="../match-modes/#Match-modes">Match modes</a>.</p><p>The capture text is a slice of the original source. String captures include the quotes.</p><h2 id="Python"><a class="docs-heading-anchor" href="#Python">Python</a><a id="Python-1"></a><a class="docs-heading-anchor-permalink" href="#Python" title="Permalink"></a></h2><p><code>DOTTED_NAME</code> is a whole subtree, so <code>os.path</code> is one capture.</p><pre><code class="language-julia hljs">code = &quot;&quot;&quot;
+from os.path import join
+from sys import argv
+&quot;&quot;&quot;
+snippet = &quot;from {{library::DOTTED_NAME}} import {{symbol::DOTTED_NAME}}&quot;
+out = run_code(code, &quot;python&quot;, snippet)
+println(&quot;library = &quot;, get_capture(out.results, &quot;library&quot;))
+println(&quot;symbol = &quot;, get_capture(out.results, &quot;symbol&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">library = Any[&quot;os.path&quot;, &quot;sys&quot;]
+symbol = Any[&quot;join&quot;, &quot;argv&quot;]</code></pre><p><code>os.path</code> was imported as <code>join</code>, and <code>sys</code> as <code>argv</code>.</p><p>A method call captures the receiver, the method, and each argument. The stand-in is <code>X = X.X(X, X)</code>.</p><pre><code class="language-julia hljs">code = &quot;&quot;&quot;
+scores = model.fit(train, test)
+&quot;&quot;&quot;
+snippet = &quot;{{name::IDENTIFIER}} = {{obj::IDENTIFIER}}.{{method::IDENTIFIER}}({{a::IDENTIFIER}}, {{b::IDENTIFIER}})&quot;
+out = run_code(code, &quot;python&quot;, snippet)
+println(&quot;name = &quot;, get_capture(out.results, &quot;name&quot;))
+println(&quot;obj = &quot;, get_capture(out.results, &quot;obj&quot;))
+println(&quot;method = &quot;, get_capture(out.results, &quot;method&quot;))
+println(&quot;a = &quot;, get_capture(out.results, &quot;a&quot;))
+println(&quot;b = &quot;, get_capture(out.results, &quot;b&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">name = Any[&quot;scores&quot;]
+obj = Any[&quot;model&quot;]
+method = Any[&quot;fit&quot;]
+a = Any[&quot;train&quot;]
+b = Any[&quot;test&quot;]</code></pre><h2 id="Julia"><a class="docs-heading-anchor" href="#Julia">Julia</a><a id="Julia-1"></a><a class="docs-heading-anchor-permalink" href="#Julia" title="Permalink"></a></h2><p>The file has a function and a call. The snippet names the function, so the call is left alone. <code>{{n::NUMBER}}</code> matches an integer or a float. The stand-in for that type is the integer <code>0</code>.</p><pre><code class="language-julia hljs">code = &quot;&quot;&quot;
+function add(x, y)
+    return x + 1.5
+end
+value = add(1, 2)
+&quot;&quot;&quot;
+snippet = &quot;&quot;&quot;
+function {{name::IDENTIFIER}}({{arg::IDENTIFIER}}, {{other::IDENTIFIER}})
+    return {{left::IDENTIFIER}} + {{n::NUMBER}}
+end
+&quot;&quot;&quot;
+out = run_code(code, &quot;julia&quot;, snippet)
+println(&quot;name = &quot;, get_capture(out.results, &quot;name&quot;))
+println(&quot;arg = &quot;, get_capture(out.results, &quot;arg&quot;))
+println(&quot;other = &quot;, get_capture(out.results, &quot;other&quot;))
+println(&quot;left = &quot;, get_capture(out.results, &quot;left&quot;))
+println(&quot;n = &quot;, get_capture(out.results, &quot;n&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">name = Any[&quot;add&quot;]
+arg = Any[&quot;x&quot;]
+other = Any[&quot;y&quot;]
+left = Any[&quot;x&quot;]
+n = Any[&quot;1.5&quot;]</code></pre><p><code>arg</code> and <code>left</code> are different captures, so both can be <code>x</code>. <code>n</code> is the float <code>1.5</code>.</p><p>An assignment of a call is a different shape, so the function above is left alone. The stand-in is <code>X = X(X)</code>.</p><pre><code class="language-julia hljs">code = &quot;&quot;&quot;
+msg = &quot;hello&quot;
+n = length(msg)
+&quot;&quot;&quot;
+snippet = &quot;{{n::IDENTIFIER}} = {{fn::IDENTIFIER}}({{arg::IDENTIFIER}})&quot;
+out = run_code(code, &quot;julia&quot;, snippet)
+println(&quot;n = &quot;, get_capture(out.results, &quot;n&quot;))
+println(&quot;fn = &quot;, get_capture(out.results, &quot;fn&quot;))
+println(&quot;arg = &quot;, get_capture(out.results, &quot;arg&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">n = Any[&quot;n&quot;]
+fn = Any[&quot;length&quot;]
+arg = Any[&quot;msg&quot;]</code></pre><p>The string assignment does not match. The captured <code>n</code> is the name on the left of <code>length</code>, not the <code>1.5</code> from the function above.</p><h2 id="R"><a class="docs-heading-anchor" href="#R">R</a><a id="R-1"></a><a class="docs-heading-anchor-permalink" href="#R" title="Permalink"></a></h2><p><code>R_FORMULA</code> captures the whole argument that holds the formula. The comment, the model name, and <code>data</code> are ordinary named captures.</p><pre><code class="language-julia hljs">code = &quot;&quot;&quot;
+# a comment
+mod &lt;- lm(y ~ x, data = d)
+&quot;&quot;&quot;
+snippet = &quot;&quot;&quot;
+{{note::COMMENT}}
+{{model::IDENTIFIER}} &lt;- lm({{formula::R_FORMULA}}, data = {{data::IDENTIFIER}})
+&quot;&quot;&quot;
+out = run_code(code, &quot;r&quot;, snippet)
+println(&quot;note = &quot;, get_capture(out.results, &quot;note&quot;))
+println(&quot;model = &quot;, get_capture(out.results, &quot;model&quot;))
+println(&quot;formula = &quot;, get_capture(out.results, &quot;formula&quot;))
+println(&quot;data = &quot;, get_capture(out.results, &quot;data&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">note = Any[&quot;# a comment&quot;]
+model = Any[&quot;mod&quot;]
+formula = Any[&quot;y ~ x&quot;]
+data = Any[&quot;d&quot;]</code></pre><p>A call with a named boolean captures the function, the argument, and the flag. The stand-in is <code>var &lt;- var(var, na.rm = TRUE)</code>.</p><pre><code class="language-julia hljs">code = &quot;&quot;&quot;
+result &lt;- mean(x, na.rm = TRUE)
+&quot;&quot;&quot;
+snippet = &quot;{{out::IDENTIFIER}} &lt;- {{fn::IDENTIFIER}}({{arg::IDENTIFIER}}, na.rm = {{flag::BOOLEAN}})&quot;
+out = run_code(code, &quot;r&quot;, snippet)
+println(&quot;out = &quot;, get_capture(out.results, &quot;out&quot;))
+println(&quot;fn = &quot;, get_capture(out.results, &quot;fn&quot;))
+println(&quot;arg = &quot;, get_capture(out.results, &quot;arg&quot;))
+println(&quot;flag = &quot;, get_capture(out.results, &quot;flag&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">out = Any[&quot;result&quot;]
+fn = Any[&quot;mean&quot;]
+arg = Any[&quot;x&quot;]
+flag = Any[&quot;TRUE&quot;]</code></pre><h2 id="C"><a class="docs-heading-anchor" href="#C">C</a><a id="C-1"></a><a class="docs-heading-anchor-permalink" href="#C" title="Permalink"></a></h2><p><code>TYPE</code> is any primitive type. The stand-in text is <code>int</code>, and the return type in this file is <code>float</code>. Both match.</p><pre><code class="language-julia hljs">code = &quot;&quot;&quot;
+float add(int x, int y) {
+    return x + y;
+}
+&quot;&quot;&quot;
+snippet = &quot;&quot;&quot;
+{{ret::TYPE}} {{name::IDENTIFIER}}({{ta::TYPE}} {{a::IDENTIFIER}}, {{tb::TYPE}} {{b::IDENTIFIER}}) {
+    return {{left::IDENTIFIER}} + {{right::IDENTIFIER}};
+}
+&quot;&quot;&quot;
+out = run_code(code, &quot;c&quot;, snippet)
+println(&quot;ret = &quot;, get_capture(out.results, &quot;ret&quot;))
+println(&quot;name = &quot;, get_capture(out.results, &quot;name&quot;))
+println(&quot;ta = &quot;, get_capture(out.results, &quot;ta&quot;))
+println(&quot;a = &quot;, get_capture(out.results, &quot;a&quot;))
+println(&quot;tb = &quot;, get_capture(out.results, &quot;tb&quot;))
+println(&quot;b = &quot;, get_capture(out.results, &quot;b&quot;))
+println(&quot;left = &quot;, get_capture(out.results, &quot;left&quot;))
+println(&quot;right = &quot;, get_capture(out.results, &quot;right&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">ret = Any[&quot;float&quot;]
+name = Any[&quot;add&quot;]
+ta = Any[&quot;int&quot;]
+a = Any[&quot;x&quot;]
+tb = Any[&quot;int&quot;]
+b = Any[&quot;y&quot;]
+left = Any[&quot;x&quot;]
+right = Any[&quot;y&quot;]</code></pre><p>A comment and a declaration. The stand-in comment is <code>//comment</code>. A block comment still matches, and <code>{{n::NUMBER}}</code> keeps the digits.</p><pre><code class="language-julia hljs">code = &quot;&quot;&quot;
+/* keep */
+int value = 1;
+&quot;&quot;&quot;
+snippet = &quot;&quot;&quot;
+{{note::COMMENT}}
+{{t::TYPE}} {{name::IDENTIFIER}} = {{n::NUMBER}};
+&quot;&quot;&quot;
+out = run_code(code, &quot;c&quot;, snippet)
+println(&quot;note = &quot;, get_capture(out.results, &quot;note&quot;))
+println(&quot;t = &quot;, get_capture(out.results, &quot;t&quot;))
+println(&quot;name = &quot;, get_capture(out.results, &quot;name&quot;))
+println(&quot;n = &quot;, get_capture(out.results, &quot;n&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">note = Any[&quot;/* keep */&quot;]
+t = Any[&quot;int&quot;]
+name = Any[&quot;value&quot;]
+n = Any[&quot;1&quot;]</code></pre><h2 id="C#"><a class="docs-heading-anchor" href="#C#">C#</a><a id="C#-1"></a><a class="docs-heading-anchor-permalink" href="#C#" title="Permalink"></a></h2><p>The snippet includes the class. A bare <code>WriteLine(...)</code> is rooted at a wrapper that does not appear inside the method, so the string would be missed. <a href="../query-language/#Shape-of-the-snippet">Shape of the snippet</a> says why.</p><pre><code class="language-julia hljs">code = &quot;&quot;&quot;
+public class Program {
+    public static void Main(string[] args) {
+        System.Console.WriteLine(&quot;Hello, World!&quot;);
+    }
+}
+&quot;&quot;&quot;
+snippet = &quot;&quot;&quot;
+public class {{name::IDENTIFIER}} {
+    public static void {{method::IDENTIFIER}}(string[] {{args::IDENTIFIER}}) {
+        System.Console.WriteLine({{message::STRING}});
+    }
+}
+&quot;&quot;&quot;
+out = run_code(code, &quot;c_sharp&quot;, snippet)
+println(&quot;name = &quot;, get_capture(out.results, &quot;name&quot;))
+println(&quot;method = &quot;, get_capture(out.results, &quot;method&quot;))
+println(&quot;args = &quot;, get_capture(out.results, &quot;args&quot;))
+println(&quot;message = &quot;, get_capture(out.results, &quot;message&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">name = Any[&quot;Program&quot;]
+method = Any[&quot;Main&quot;]
+args = Any[&quot;args&quot;]
+message = Any[&quot;\&quot;Hello, World!\&quot;&quot;]</code></pre><p><code>message</code> includes the quotes, because the string node in the source includes them.</p><p>A field read at the top of a file. <code>TYPE</code> is a predefined type. The stand-in is <code>int X = X.X;</code>.</p><pre><code class="language-julia hljs">code = &quot;&quot;&quot;
+int count = items.Count;
+&quot;&quot;&quot;
+snippet = &quot;&quot;&quot;
+{{t::TYPE}} {{name::IDENTIFIER}} = {{obj::IDENTIFIER}}.{{field::IDENTIFIER}};
+&quot;&quot;&quot;
+out = run_code(code, &quot;c_sharp&quot;, snippet)
+println(&quot;t = &quot;, get_capture(out.results, &quot;t&quot;))
+println(&quot;name = &quot;, get_capture(out.results, &quot;name&quot;))
+println(&quot;obj = &quot;, get_capture(out.results, &quot;obj&quot;))
+println(&quot;field = &quot;, get_capture(out.results, &quot;field&quot;))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">t = Any[&quot;int&quot;]
+name = Any[&quot;count&quot;]
+obj = Any[&quot;items&quot;]
+field = Any[&quot;Count&quot;]</code></pre><p><a href="../advanced/#Advanced-matching">Advanced matching</a> goes back to tuples for the cases that do not need a parser.</p><script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/+esm';
+mermaid.initialize({
+    startOnLoad: true,
+    theme: "neutral"
+});
+</script></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../query-language/">« Query language</a><a class="docs-footer-nextpage" href="../advanced/">Advanced matching »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 10 December 2026 20:27">Thursday 10 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
