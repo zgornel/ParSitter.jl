@@ -30,6 +30,7 @@ end
 export print_code_tree, # prints code using AbstractTrees
     build_xml_tree, # builds an XML tree from XML string
     parse_code_to_xml_tree, # builds an XML tree from code string
+    strip_space,
     TreeQueryExpr, # tree query object
     TreeQueryNode, # tree query node object
     build_tq_tree, # builds TreeQueryExpr's from tuples

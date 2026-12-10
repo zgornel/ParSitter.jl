@@ -18,6 +18,7 @@ module QueryLanguage
 import Base.Regex
 import ..ParSitter
 import ..ParSitter: TreeQueryExpr, TreeQueryNode,
+    code_location, strip_space,
     LANGUAGES, DEFAULT_TYPE_MAPPINGS, DEFAULT_TYPE_REPLACEMENTS,
     SKIP_CHILDREN_TYPES, OVERRIDE_TYPES, KEEP_CONTENT_TS_TYPES,
     DEFAULT_CAPTURE_SYM
@@ -98,8 +99,6 @@ function _replace_placeholder(
     return generated_code, is_capturable
 end
 
-_get_node_content(node::EzXML.Node, language) = strip(replace(node.content, r"\s+" => " "))
-
 """
 Returns a tree-sitter (or composite) type for a Node from a ParSitter type and language
 """
@@ -119,7 +118,7 @@ Returns a boolean indicating whether the node is a symbol node or not
 and the location of the node.
 """
 function _is_symbol_node(node, symbol_map, language)
-    _, _, location, _ = AbstractTrees.nodevalue(node)
+    location = code_location(node)
     if location in keys(symbol_map)
         # both location and types (ParSitter <-> tree-sitter) need to match
         _, capture_type, _ = symbol_map[location]
@@ -136,7 +135,7 @@ information from symbol mappings. Returns a `TreeQueryExpr{TreeQueryNode}`.
 """
 function _xml_node_to_tqexpr(node, symbol_map, language)
     node_type = node.name
-    node_content = _get_node_content(node, language)
+    node_content = strip_space(node.content)
     node_value = node_content
     skip_children = false
     capture_type = nothing

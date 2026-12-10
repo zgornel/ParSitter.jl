@@ -43,13 +43,13 @@ Code nodes are XML elements. These are the [Getting started](@ref) functions, pl
 using ParSitter, AbstractTrees
 
 function target_node(node)
-    return (replace(node.content, r"\s" => ""), node.name)
+    return (strip_space(node.content), node.name)
 end
 
 function query_node(node)
     capture = ParSitter.is_capture_node(node)
     text = capture.is_match ? split(node.head.value, "@")[1] : node.head.value
-    text = replace(string(text), r"\s" => "")
+    text = strip_space(string(text))
     types = strip.(split(something(node.head.type, ""), "|"))
     return (text, types)
 end

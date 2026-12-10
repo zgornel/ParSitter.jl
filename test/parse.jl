@@ -122,7 +122,7 @@ test_dir = abspath(dirname(@__FILE__))
         function signature(parsed)
             doc = ParSitter.build_xml_tree(parsed)
             return [
-                (n.name, replace(n.content, r"\s+" => ""))
+                (n.name, strip_space(n.content))
                     for n in AbstractTrees.PreOrderDFS(doc.root)
             ]
         end

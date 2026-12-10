@@ -5,7 +5,7 @@ import ParSitter.QueryLanguage: DEFAULT_TYPE_COMBINER
     # Query helper functions
     function _target_nodevalue(n)
         return (
-            string.(strip(replace(n.content, r"[\s]" => ""))), # node content (string with spaces removed)
+            strip_space(n.content), # node content (string with spaces removed)
             n.name,  # tree-sitter type
         )
     end
@@ -22,7 +22,7 @@ import ParSitter.QueryLanguage: DEFAULT_TYPE_COMBINER
 
     function _capture_function(n)
         return (
-            v = strip(replace(n.content, r"[\s]" => "")),
+            v = strip_space(n.content),
             srow = n["srow"],
             erow = n["erow"],
             scol = n["scol"],

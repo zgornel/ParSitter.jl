@@ -7,11 +7,6 @@ using AutoHashEquals
 #const DEFAULT_CAPTURE_SYM = "♋"
 const DEFAULT_CAPTURE_SYM = "@"
 
-_strip_spaces(text; maxlen = 80) = begin
-    _txt = replace(text, r"[\s]+" => " ")
-    return first(_txt, maxlen)
-end
-
 # Merges two MultiDicts
 _merge_captures!(md1::MultiDict{K, V}, md2::MultiDict{K, V}) where {K, V} = begin
     for (k, v2) in md2
@@ -28,6 +23,17 @@ _merge_captures!(md1::MultiDict{K, V}, md2::MultiDict{K, V}) where {K, V} = begi
     end
 end
 
+"""
+Extracts code location as a named tuple:
+    `(row=start_row:end_row, col=start_col:end_col)`
+from an EzXML node.
+"""
+code_location(t::EzXML.Node) = begin
+    row = haskey(t, "srow") && haskey(t, "erow") ? t["srow"] * ":" * t["erow"] : "-1:-1"
+    col = haskey(t, "scol") && haskey(t, "ecol") ? t["scol"] * ":" * t["ecol"] : "-1:-1"
+    return (row = row, col = col)
+end
+
 # AbstractTrees interface for tree-sitter generated XML ASTs
 AbstractTrees.children(t::EzXML.Node) = collect(EzXML.eachelement(t));
 AbstractTrees.nodevalue(t::EzXML.Node) = begin
@@ -35,31 +41,28 @@ AbstractTrees.nodevalue(t::EzXML.Node) = begin
         t.name
     else
         @error "Could not extract property :name from EzXML node"
+        ""
     end
     _hash = if hasproperty(t, :ptr)
         "0x" * string(hash(t.ptr); base = 16)
     else
         @error "Could not extract property :ptr from EzXML node"
     end
-    _row = if haskey(t, "srow") && haskey(t, "erow")
-        "$(t["srow"]):$(t["erow"])"
-    else
-        @debug "Could not extract keys :srow and/or :erow from EzXML node"
-        "-1:-1"
-    end
-    _col = if haskey(t, "scol") && haskey(t, "ecol")
-        "$(t["scol"]):$(t["ecol"])"
-    else
-        @debug "Could not extract properties :scol and/or :ecol from EzXML node"
-        "-1:-1"
-    end
+    STR_LEN = 20  # printable content length
     _content = if hasproperty(t, :content)
-        _strip_spaces(t.content) |> x -> ifelse(length(x) >= 20, first(x, 20) * "...", x)
+        c = replace(t.content, r"\s+"=>" ")  # slow but useful for print_tree
+        ifelse(length(c) >= STR_LEN, first(c, STR_LEN) * "...", c)
     else
         ""
     end
-    return (_name, _hash, (row = _row, col = _col), _content)
+    return (_name, _hash, code_location(t), _content)
 end
+
+" Fast version of `nodevalue`"
+function nodevalue_fast(t::EzXML.Node)
+    return (t.name, t.content)
+end
+
 AbstractTrees.parent(t::EzXML.Node) = t.parentnode
 AbstractTrees.nextsibling(t::EzXML.Node) = EzXML.nextelement(t)
 AbstractTrees.prevsibling(t::EzXML.Node) = EzXML.prevelement(t)

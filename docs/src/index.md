@@ -17,7 +17,7 @@ using Pkg
 Pkg.add("ParSitter")
 ```
 
-The package requires Julia 1.12.
+The package requires Julia 1.13.
 
 !!! note
     ParSitter downloads a tree-sitter executable and prebuilt parsers for the supported languages through Julia artifacts. You do not install tree-sitter yourself, and you do not need a C compiler. The executable has been bundled since v0.2.3. The prebuilt parsers have been bundled since v0.2.5.

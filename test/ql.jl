@@ -1,4 +1,4 @@
-import ParSitter: DEFAULT_CAPTURE_SYM
+import ParSitter: DEFAULT_CAPTURE_SYM, strip_space
 
 _capture_nodes(expr) = begin
     found = Tuple{String, String}[]
@@ -49,7 +49,7 @@ end
     @testset "basic captures, multiple languages" begin
         # Helpers for parsed code (XML trees)
         P = ParSitter
-        tnv(n) = (replace(n.content, r"\s" => ""), n.name)                      # target node: (text, type)
+        tnv(n) = (strip_space(n.content), n.name)                      # target node: (text, type)
         qnv(n) = (
             P.is_capture_node(n).is_match ? string(split(n.head.value, ParSitter.DEFAULT_CAPTURE_SYM)[1]) : n.head.value,
             strip.(split(n.head.type, "|")),
@@ -59,7 +59,7 @@ end
         nodeeq(t, q) = t[1] == q[1] && t[2] in q[2]
         KW = (
             target_tree_nodevalue = tnv, query_tree_nodevalue = qnv,
-            capture_function = n -> replace(n.content, r"\s" => ""),
+            capture_function = n -> strip_space(n.content),
             node_comparison_yields_true = wild, node_equality_function = nodeeq,
         )
 
