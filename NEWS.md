@@ -1,7 +1,10 @@
-v0.2.8
+v0.3.0
 ------
+ - improved query language
+ - tree query optimizations
  - remove parsitter.jl CLI
- - bugfixes
+ - many bugfixes
+ - rewritten documentation
 
 v0.2.7
 ------

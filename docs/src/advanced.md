@@ -86,3 +86,63 @@ The second element of a result triple is the `MultiDict`. [Match modes](@ref) ru
 Any AbstractTrees tree can be a target or a query. `build_tq_tree` is only a convenience for tuples. For your own node type, pass `target_tree_nodevalue` and `query_tree_nodevalue` that return the values you want compared, and a `capture_function` that returns what you want stored. The string helpers in [Getting started](@ref) are a complete example of that adaptation: the node is a `TreeQueryExpr`, and the helpers read `node.head`.
 
 The marker used by the default `is_capture_node` is `@`. Pass your own `is_capture_node` when the marker should be something else. The keyword is forwarded by both [`match_tree`](@ref) and [`query`](@ref).
+
+## The match cache
+
+[`match_tree`](@ref) and [`query`](@ref) take a `match_cache`. Leave it unset. Each search starts with an empty `Dict`, and that one search shares the dict so a node pair is compared once.
+
+The key is the object identity of the two nodes and the `match_type`. It does not record the node-value, equality, skip, or capture functions. Passing the same dict into a later search is safe only when those functions are the ones that filled it, the nodes are the same objects, and `match_type` is the same. A newly built tree misses, even when the shape matches. A different `match_type` misses too.
+
+A hit returns the stored capture dict. Changing that dict changes the cache.
+
+```@example
+using ParSitter
+
+function query_text(node)
+    capture = ParSitter.is_capture_node(node)
+    return capture.is_match ? split(node.head, "@")[1] : node.head
+end
+
+function skip_node(target, query_tree)
+    text = query_text(query_tree)
+    capture = ParSitter.is_capture_node(query_tree)
+    return (capture.is_match && isempty(text)) || text == "*"
+end
+
+target_text(node) = string(node.head)
+capture_text(node) = string(node.head)
+
+cache = Dict()
+target = build_tq_tree(("add", "x", "y"))
+query_tree = build_tq_tree(("add", "x@left", "y"))
+first = match_tree(
+    target, query_tree;
+    match_cache = cache,
+    target_tree_nodevalue = target_text,
+    query_tree_nodevalue = query_text,
+    capture_function = capture_text,
+    node_comparison_yields_true = skip_node,
+)
+println("first = ", get_capture(first, "left"))
+reused = match_tree(
+    target, query_tree;
+    match_cache = cache,
+    target_tree_nodevalue = target_text,
+    query_tree_nodevalue = query_text,
+    capture_function = _ -> "other",
+    node_comparison_yields_true = skip_node,
+)
+println("reused = ", get_capture(reused, "left"))
+again = match_tree(
+    build_tq_tree(("add", "z", "y")),
+    build_tq_tree(("add", "z@left", "y"));
+    match_cache = cache,
+    target_tree_nodevalue = target_text,
+    query_tree_nodevalue = query_text,
+    capture_function = capture_text,
+    node_comparison_yields_true = skip_node,
+)
+println("new tree = ", get_capture(again, "left"))
+```
+
+`first` stores `x`. The second call asks to store `other`, and the cache still returns `x`. The third call builds new nodes, misses the cache, and stores `z`.

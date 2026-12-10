@@ -6,7 +6,7 @@ CurrentModule = ParSitter
 
 A match walks the two trees together. The query says what must be true at each node. The target supplies the values.
 
-```@mermaid
+```mermaid
 flowchart LR
     target["Target tree"] --> match["match_tree or query"]
     querytree["Query tree"] --> match

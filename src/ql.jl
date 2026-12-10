@@ -213,7 +213,8 @@ Parse a code snippet with capture placeholders and convert it to a TreeQueryExpr
 The stand-in uses the stock replacement for `TYPE`, not the capture name.
 The symbol map is keyed by that stand-in's `(row, col)` and stores
 `(name, TYPE, was named)`. A node type may list several tree-sitter types
-separated by `|`.
+separated by `|`. An operator is not a capture type, and the operator symbol
+does not decide whether the snippet matches.
 
 # Arguments
 - `code_snippet::String`: Code with placeholders like `{{name::TYPE}}`, `{{::TYPE}}` or `{{custom_code}}`

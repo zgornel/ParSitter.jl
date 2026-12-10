@@ -4,7 +4,7 @@ CurrentModule = ParSitter
 
 # Cookbook
 
-Each recipe parses one program and runs one snippet. `run_code` is the call from [Query language](@ref), with that page's helpers filled in and `match_type = :speculative`. A query type written as `integer | float` matches either tree-sitter type, and the comparison ignores whitespace. Copy the helpers from there before you rerun a recipe in a REPL.
+Each language has two recipes. A recipe parses one program and runs one snippet. `run_code` is the call from [Query language](@ref), with that page's helpers filled in and `match_type = :speculative`. A query type written as `integer | float` matches either tree-sitter type, and the comparison ignores whitespace. Copy the helpers from there before you rerun a recipe in a REPL.
 
 These patterns line up in one way, so the captured values belong to that one pairing. [`query`](@ref) still visits every subtree, which is why the Python recipe returns both imports. Each matching node adds its own values, in source order. Several pairings of a single node do not line up like that. See [Match modes](@ref).
 
@@ -88,6 +88,21 @@ println("symbol = ", get_capture(out.results, "symbol"))
 
 `os.path` was imported as `join`, and `sys` as `argv`.
 
+A method call captures the receiver, the method, and each argument. The stand-in is `X = X.X(X, X)`.
+
+```@example recipes
+code = """
+scores = model.fit(train, test)
+"""
+snippet = "{{name::IDENTIFIER}} = {{obj::IDENTIFIER}}.{{method::IDENTIFIER}}({{a::IDENTIFIER}}, {{b::IDENTIFIER}})"
+out = run_code(code, "python", snippet)
+println("name = ", get_capture(out.results, "name"))
+println("obj = ", get_capture(out.results, "obj"))
+println("method = ", get_capture(out.results, "method"))
+println("a = ", get_capture(out.results, "a"))
+println("b = ", get_capture(out.results, "b"))
+```
+
 ## Julia
 
 The file has a function and a call. The snippet names the function, so the call is left alone. `{{n::NUMBER}}` matches an integer or a float. The stand-in for that type is the integer `0`.
@@ -114,6 +129,22 @@ println("n = ", get_capture(out.results, "n"))
 
 `arg` and `left` are different captures, so both can be `x`. `n` is the float `1.5`.
 
+An assignment of a call is a different shape, so the function above is left alone. The stand-in is `X = X(X)`.
+
+```@example recipes
+code = """
+msg = "hello"
+n = length(msg)
+"""
+snippet = "{{n::IDENTIFIER}} = {{fn::IDENTIFIER}}({{arg::IDENTIFIER}})"
+out = run_code(code, "julia", snippet)
+println("n = ", get_capture(out.results, "n"))
+println("fn = ", get_capture(out.results, "fn"))
+println("arg = ", get_capture(out.results, "arg"))
+```
+
+The string assignment does not match. The captured `n` is the name on the left of `length`, not the `1.5` from the function above.
+
 ## R
 
 `R_FORMULA` captures the whole argument that holds the formula. The comment, the model name, and `data` are ordinary named captures.
@@ -132,6 +163,20 @@ println("note = ", get_capture(out.results, "note"))
 println("model = ", get_capture(out.results, "model"))
 println("formula = ", get_capture(out.results, "formula"))
 println("data = ", get_capture(out.results, "data"))
+```
+
+A call with a named boolean captures the function, the argument, and the flag. The stand-in is `var <- var(var, na.rm = TRUE)`.
+
+```@example recipes
+code = """
+result <- mean(x, na.rm = TRUE)
+"""
+snippet = "{{out::IDENTIFIER}} <- {{fn::IDENTIFIER}}({{arg::IDENTIFIER}}, na.rm = {{flag::BOOLEAN}})"
+out = run_code(code, "r", snippet)
+println("out = ", get_capture(out.results, "out"))
+println("fn = ", get_capture(out.results, "fn"))
+println("arg = ", get_capture(out.results, "arg"))
+println("flag = ", get_capture(out.results, "flag"))
 ```
 
 ## C
@@ -158,6 +203,24 @@ println("tb = ", get_capture(out.results, "tb"))
 println("b = ", get_capture(out.results, "b"))
 println("left = ", get_capture(out.results, "left"))
 println("right = ", get_capture(out.results, "right"))
+```
+
+A comment and a declaration. The stand-in comment is `//comment`. A block comment still matches, and `{{n::NUMBER}}` keeps the digits.
+
+```@example recipes
+code = """
+/* keep */
+int value = 1;
+"""
+snippet = """
+{{note::COMMENT}}
+{{t::TYPE}} {{name::IDENTIFIER}} = {{n::NUMBER}};
+"""
+out = run_code(code, "c", snippet)
+println("note = ", get_capture(out.results, "note"))
+println("t = ", get_capture(out.results, "t"))
+println("name = ", get_capture(out.results, "name"))
+println("n = ", get_capture(out.results, "n"))
 ```
 
 ## C#
@@ -187,5 +250,21 @@ println("message = ", get_capture(out.results, "message"))
 ```
 
 `message` includes the quotes, because the string node in the source includes them.
+
+A field read at the top of a file. `TYPE` is a predefined type. The stand-in is `int X = X.X;`.
+
+```@example recipes
+code = """
+int count = items.Count;
+"""
+snippet = """
+{{t::TYPE}} {{name::IDENTIFIER}} = {{obj::IDENTIFIER}}.{{field::IDENTIFIER}};
+"""
+out = run_code(code, "c_sharp", snippet)
+println("t = ", get_capture(out.results, "t"))
+println("name = ", get_capture(out.results, "name"))
+println("obj = ", get_capture(out.results, "obj"))
+println("field = ", get_capture(out.results, "field"))
+```
 
 [Advanced matching](@ref) goes back to tuples for the cases that do not need a parser.

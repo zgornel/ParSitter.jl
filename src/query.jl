@@ -340,7 +340,13 @@ Lists under different keys stay independent, so you cannot zip them back into pa
  • `:nonstrict` tries every pairing, in any order.
  • `:speculative` keeps the first complete pairing.
 
-The comparison and the captures are stored in `match_cache`.
+The comparison and the captures are stored in `match_cache`. The key is the
+`objectid` of the two nodes plus `match_type`. The node-value, equality, skip,
+and capture functions are not part of the key. Reuse the dict only for another
+call on the same node objects, with the same `match_type` and the same
+functions. A newly built tree misses. Leave the argument unset and each search
+starts with an empty cache. A hit returns the stored `MultiDict`, so changing
+it changes the cache.
 """
 function match_tree(
         target_tree,
@@ -543,8 +549,10 @@ lists across the nodes that matched, and it keeps a text that shows up again
 on a later node.
 
 `match_type` is `:strict`, `:nonstrict`, or `:speculative`. The other keyword
-arguments are the same as for [`match_tree`](@ref). A query with two captures
-of the same name throws `ErrorException` before matching starts.
+arguments are the same as for [`match_tree`](@ref). One call uses one
+`match_cache` and does not keep it. See [`match_tree`](@ref) before you pass
+a cache in again. A query with two captures of the same name throws
+`ErrorException` before matching starts.
 """
 function query(
         target_tree,

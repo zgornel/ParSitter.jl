@@ -6,7 +6,7 @@ CurrentModule = ParSitter
 
 A code query is a snippet of the same language, with placeholders where you want a capture or a hole. [`parse_code_snippet_to_query`](@ref) turns the snippet into a [`TreeQueryExpr`](@ref). You run [`query`](@ref) yourself, with the same keywords as a tuple match.
 
-```@mermaid
+```mermaid
 flowchart LR
     snippet["Snippet with placeholders"] --> standin["Stock stand-in"]
     standin --> ast["tree-sitter AST"]
@@ -225,6 +225,24 @@ query_tree === nothing || print_tree(query_tree)
 ```
 
 The recovered tree has an empty parameter list and an empty body. A real `def` with parameters will miss it.
+
+## Operators
+
+An operator is not a capture. There is no `OPERATOR` type, so `{{op::OPERATOR}}` throws `ArgumentError`, the same way an unknown type does.
+
+The symbol does not decide the match. `{{a::IDENTIFIER}} + {{b::IDENTIFIER}}` matches `a + b` and also `a * b`. In Python, R, C, and C# the symbol is not a node. In Julia it is a wildcard node of type `operator`, so the shape still requires an operator: `f(a, b)` does not match. A bare `a + b;` in C is an error node; put the expression inside a function before you try it there.
+
+A number you write out does count. The snippet `x = 5` matches `x = 5` and misses `x = 6`. `{{n::NUMBER}}` is what accepts any number.
+
+```@example code
+snippet = "{{a::IDENTIFIER}} + {{b::IDENTIFIER}}"
+println("python a + b -> ", count(first, run_code("a + b\n", "python", snippet).results))
+println("python a * b -> ", count(first, run_code("a * b\n", "python", snippet).results))
+println("julia a * b -> ", count(first, run_code("a * b\n", "julia", snippet).results))
+println("julia f(a, b) -> ", count(first, run_code("f(a, b)\n", "julia", snippet).results))
+println("x = 5 -> ", count(first, run_code("x = 5\n", "julia", "x = 5").results))
+println("x = 6 -> ", count(first, run_code("x = 6\n", "julia", "x = 5").results))
+```
 
 ## Shape of the snippet
 
