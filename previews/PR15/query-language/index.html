@@ -120,24 +120,24 @@ for language in sort!(collect(ParSitter.LANGUAGES))
     println(&quot;  types: &quot;, join(sort!(collect(keys(ParSitter.DEFAULT_TYPE_REPLACEMENTS[language]))), &quot;, &quot;))
 end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">c
   extensions: .h, .c
-  whole subtree: (none)
+  whole subtree: FUNCTION
   types: BOOLEAN, CHAR, COMMENT, FUNCTION, IDENTIFIER, NUMBER, STRING, TYPE
 c_sharp
   extensions: .cs
-  whole subtree: (none)
+  whole subtree: FUNCTION, EXPRESSION
   types: BOOLEAN, CHAR, COMMENT, EXPRESSION, FUNCTION, IDENTIFIER, NUMBER, STRING, TYPE
 julia
   extensions: .jl
-  whole subtree: (none)
+  whole subtree: FUNCTION, SYMBOL, ARGUMENT_LIST
   types: ARGUMENT_LIST, BOOLEAN, CHAR, COMMENT, FUNCTION, IDENTIFIER, NUMBER, STRING, SYMBOL
 python
   extensions: .py
-  whole subtree: BLOCK, EXPRESSION, ARGUMENT_LIST, PARAMETERS, PATTERN_LIST, DOTTED_NAME
+  whole subtree: BLOCK, EXPRESSION, ARGUMENT_LIST, PARAMETERS, PATTERN_LIST, DOTTED_NAME, FUNCTION
   types: ARGUMENT_LIST, BLOCK, BOOLEAN, COMMENT, DOTTED_NAME, EXPRESSION, FUNCTION, IDENTIFIER, NUMBER, PARAMETERS, PATTERN_LIST, STRING
 r
   extensions: .r, .R
-  whole subtree: R_FORMULA
-  types: BOOLEAN, COMMENT, FUNCTION, IDENTIFIER, NUMBER, R_FORMULA, STRING, VARIABLE</code></pre><p><code>NUMBER</code> matches an integer or a float. It does not match a boolean. The stand-in is <code>0</code> for all three lines:</p><pre><code class="language-julia hljs">for src in (&quot;x = 1\n&quot;, &quot;x = 1.5\n&quot;, &quot;x = True\n&quot;)
+  whole subtree: R_FORMULA, FUNCTION
+  types: BOOLEAN, COMMENT, FUNCTION, IDENTIFIER, NUMBER, R_FORMULA, STRING</code></pre><p><code>NUMBER</code> matches an integer or a float. It does not match a boolean. The stand-in is <code>0</code> for all three lines:</p><pre><code class="language-julia hljs">for src in (&quot;x = 1\n&quot;, &quot;x = 1.5\n&quot;, &quot;x = True\n&quot;)
     println(strip(src), &quot; -&gt; &quot;, get_capture(run_code(src, &quot;python&quot;, &quot;x = {{v::NUMBER}}&quot;).results, &quot;v&quot;))
 end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">x = 1 -&gt; Any[&quot;1&quot;]
 x = 1.5 -&gt; Any[&quot;1.5&quot;]
@@ -195,4 +195,4 @@ mermaid.initialize({
     startOnLoad: true,
     theme: "neutral"
 });
-</script></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../parsing/">« Parsing source</a><a class="docs-footer-nextpage" href="../cookbook/">Cookbook »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 10 December 2026 16:55">Thursday 10 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+</script></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../parsing/">« Parsing source</a><a class="docs-footer-nextpage" href="../cookbook/">Cookbook »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 10 December 2026 19:59">Thursday 10 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
