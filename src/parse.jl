@@ -76,7 +76,7 @@ function _tree_sitter_bin_path()
     return try
         joinpath(artifact"tree-sitter", Sys.iswindows() ? "tree-sitter.exe" : "tree-sitter")
     catch e
-        error("No tree-sitter binary artifact found. Supported are `linux`, `macos` (x86_64/aarch64), `windows` (x86_64)")
+        error("No tree-sitter binary artifact found. Supported are `linux`, `macos` (x86_64/aarch64), `windows` (x86_64)\n$e")
     end
 end
 
@@ -86,7 +86,7 @@ function _tree_sitter_lib_path(language::String)
     grammars = try
         artifact"tree-sitter-grammars"
     catch e
-        error("No tree-sitter grammars artifact found. Supported are `linux`, `macos` (x86_64/aarch64), `windows` (x86_64)")
+        error("No tree-sitter grammars artifact found. Supported are `linux`, `macos` (x86_64/aarch64), `windows` (x86_64)\n$e")
     end
     return joinpath(grammars, "$language.$(_shared_lib_ext())"), language
 end
@@ -97,8 +97,7 @@ function _make_parse_file_cmd(file::String, language::String)
     tree_sitter_bin_path = _tree_sitter_bin_path()
     lib_path, lang_name = _tree_sitter_lib_path(language)
     cmd = `$tree_sitter_bin_path parse -q -x --lib-path $lib_path --lang-name $lang_name $(file)`
-    # `ignorestatus` does not support redirects on julia < 1.13
-    return VERSION >= v"1.13" ? pipeline(cmd, stderr = devnull) : pipeline(cmd)
+    pipeline(cmd, stderr = devnull)
 end
 
 # `--paths` reads the file list, so one process can parse a whole directory
@@ -107,7 +106,7 @@ function _make_parse_paths_cmd(listfile::String, language::String)
     tree_sitter_bin_path = _tree_sitter_bin_path()
     lib_path, lang_name = _tree_sitter_lib_path(language)
     cmd = `$tree_sitter_bin_path parse -q -x --lib-path $lib_path --lang-name $lang_name --paths $listfile`
-    return VERSION >= v"1.13" ? pipeline(cmd, stderr = devnull) : pipeline(cmd)
+    pipeline(cmd, stderr = devnull)
 end
 
 # tree-sitter writes the path into the XML attribute without escaping.
@@ -265,8 +264,8 @@ function _parse(code::String, language::String; escape_chars = false, print_code
         ts_cmd = _make_parse_file_cmd(tmp_path, language)  # reuse the existing file parser
         out, has_errors = try
             _read_tree_sitter_xml(ts_cmd)
-        catch
-            @warn "Could not parse code"
+        catch e
+            @warn "Could not parse codei\n$e"
             "", true
         end
         return out, has_errors
@@ -300,8 +299,8 @@ function Base.parse(file::File, language::String)
     # cannot make the XML document unreadable.
     code = try
         read(_file, String)
-    catch
-        @warn "Could not read $_file"
+    catch e
+        @warn "Could not read $_file\n$e"
         return ParseResult(_file, "", true)
     end
     parsed, has_errors = _parse(code, language)
@@ -323,7 +322,12 @@ function Base.parse(dir::Directory, language::String)
                     endswith(lowercase(name), lowercase(_ext))
                         for _ext in get(FILE_EXTENSIONS, language, [])
                 )
-                push!(files, abspath(joinpath(root, name)))
+                full_path = abspath(joinpath(root, name))
+                if isvalid(String, read(full_path))
+                    push!(files, abspath(joinpath(root, name)))
+                else
+                    @warn "File @$full_path is not a valid string; will not parse."
+                end
             end
         end
     end

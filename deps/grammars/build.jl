@@ -8,7 +8,7 @@
 # The produced tarballs in `deps/grammars/out/` must be uploaded to
 # `<URL_BASE>/` (by default the `grammars/` folder of ParSitter.jl_artifacts).
 
-using Artifacts
+using Pkg.Artifacts
 using Base.BinaryPlatforms
 using SHA
 

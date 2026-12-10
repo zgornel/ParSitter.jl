@@ -221,9 +221,6 @@ Base.convert(
     end
 end
 
-Base.convert(::Type{Tuple}, t::T) where {T <: Tuple} = t  # Fix from Aqua.jl
-
-
 """
 Checks that a query tree does not contain duplicate capture keys.
 """
@@ -261,12 +258,15 @@ Builds an XML tree out of the parsing results contained in a `::ParseResult` obj
 build_xml_tree(parse_output::ParseResult) = build_xml_tree(parse_output.parsed)
 
 """
-    parse_code_to_xml_tree(code::String, language::String)
+    parse_code_to_xml_tree(code::String, language::String; allow_errors=true)
 
 Parse code using tree-sitter and return the XML tree representation.
 """
-function parse_code_to_xml_tree(code::String, language::String)
+function parse_code_to_xml_tree(code::String, language::String; allow_errors=true)
     _output = ParSitter.parse(ParSitter.Code(code), language; escape_chars = false, print_code = false)
+    if _output.has_errors && !allow_errors
+        throw(ErrorException("Parsing encountered errors on code\n---\n$code"))
+    end
     xmltree = ParSitter.build_xml_tree(_output)
     return xmltree
 end

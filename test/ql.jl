@@ -64,30 +64,49 @@ end
         )
 
         # Build a query from a snippet, parse `code`, return only the matches
-        function run_snippet(lang, snippet, code; match_type = :strict)
-            q, sm, _c = parse_code_snippet_to_query(snippet, lang; custom_replacements = Dict("code" => "foo"))
+        function run_snippet(lang, snippet, code; match_type = :strict, tree_levels_to_prune=3)
+            q, sm, _c = parse_code_snippet_to_query(snippet, lang;
+                        custom_replacements = Dict("code" => "foo"), tree_levels_to_prune)
             target = build_xml_tree(P.parse(P.Code(code), lang)).root
             return filter(first, query(target, q; match_type, KW...)), target, q, sm, _c
         end
         simple_capture_test_data = [
-            ("python", "x = {{n::NUMBER}}", "x = 5\n", (true, "n", "5")),
-            ("python", "x = {{n::NUMBER}}", "x = 5.5\n", (true, "n", "5.5")),
-            ("python", "x = {{b::BOOLEAN}}", "x = True\n", (true, "b", "True")),
-            ("python", "x = {{::BOOLEAN}}", "x = False\n", (true, nothing, nothing)),
-            ("python", "x = {{s::STRING}}", "x = ''\n", (true, "s", "''")),
-            ("r", "x <- {{f::R_FORMULA}}", "x <- y ~ a + b\n", (true, "f", "y~a+b")),
-            ("python", "def f():\n    {{::BLOCK}}", "def f():\n    g(1)\n    h(2)\n", (true, nothing, nothing)),
-            ("c", "{{::TYPE}} x;", "float x;\n", (true, nothing, nothing)),
-            ("python", "def f():\n    {{e::EXPRESSION}}", "def f():\n    g(1)\n", (true, "e", "g(1)")),
-            ("python", "x={{code}}", "x=bar", (false, nothing, nothing)),
-            ("python", "def f{{p::PARAMETERS}}: {{::EXPRESSION}}", "def f(a=1,b):\n    g(1)\n", (true, "p", "(a=1,b)")),
-            ("python", "f{{args::ARGUMENT_LIST}}", "f(\"a\", \"aaa\")", (true, "args", "(\"a\",\"aaa\")")),
-            ("python", "f({{s::STRING}})", "f(\"a\", \"aaa\")", (true, "s", Any["\"a\"", "\"aaa\""])),
-            ("python", "f({{s::STRING}})", "f(\"a\")", (true, "s", "\"a\"")),
+            ("python", 3, "x = {{n::NUMBER}}", "x = 5\n", (true, "n", "5")),
+            ("python", 3, "x = {{n::NUMBER}}", "x = 5.5\n", (true, "n", "5.5")),
+            ("python", 3, "x = {{b::BOOLEAN}}", "x = True\n", (true, "b", "True")),
+            ("python", 3, "x = {{::BOOLEAN}}", "x = False\n", (true, nothing, nothing)),
+            ("python", 3, "x = {{s::STRING}}", "x = ''\n", (true, "s", "''")),
+            ("r", 3, "x <- {{f::R_FORMULA}}", "x <- y ~ a + b\n", (true, "f", "y~a+b")),
+            ("python", 3, "def f():\n    {{::BLOCK}}", "def f():\n    g(1)\n    h(2)\n", (true, nothing, nothing)),
+            ("c", 3, "{{::TYPE}} x;", "float x;\n", (true, nothing, nothing)),
+            ("python", 3, "def f():\n    {{e::EXPRESSION}}", "def f():\n    g(1)\n", (true, "e", "g(1)")),
+            ("python", 3, "x={{code}}", "x=bar", (false, nothing, nothing)),
+            ("python", 3, "def f{{p::PARAMETERS}}: {{::EXPRESSION}}", "def f(a=1,b):\n    g(1)\n", (true, "p", "(a=1,b)")),
+            ("python", 3, "f{{args::ARGUMENT_LIST}}", "f(\"a\", \"aaa\")", (true, "args", "(\"a\",\"aaa\")")),
+            ("python", 3, "f({{s::STRING}})", "f(\"a\", \"aaa\")", (true, "s", Any["\"a\"", "\"aaa\""])),
+            ("python", 3, "f({{s::STRING}})", "f(\"a\")", (true, "s", "\"a\"")),
+            ("python", 3, "{{::IDENTIFIER}} = f()\n{{::IDENTIFIER}} = g()", "a = f()\nb = g()\n", (true, nothing, nothing)),  # check a bug in placeholder replacement
+            ("python", 3, "f({{x::IDENTIFIER}})", "f(a)\n", (true, "x", "a")),
+            ("python", 3, "f({{x::IDENTIFIER}})", "y = f(a)\n", (false, nothing, nothing)),
+            ("python", 4, "f({{x::IDENTIFIER}})", "y = f(a)\n", (true, "x", "a")),  # query generation prunes also top `expression_statement` node (mismatched with `assignment` node from target)
+            ("python", 3, "f({{x::IDENTIFIER}})", "def g():\n    return f(a)\n", (false, nothing, nothing)),
+            ("python", 4, "f({{x::IDENTIFIER}})", "def g():\n    return f(a)\n", (true, "x", "a")), # query generation prunes top `expression_statement` node (mismatch with `return_statement` node from target)
+            ("c", 3, "f({{x::IDENTIFIER}});", "int y = f(a);\n", (false, nothing, nothing)),
+            ("c", 4, "f({{x::IDENTIFIER}});", "int y = f(a);\n", (true, "x", "a")), # query generation prunes also top `expression_statement` node (mismatched with `init_declarator` node from target)
+            ("r", 3, "f({{x::IDENTIFIER}})", "y <- f(a)\n", (true, "x", "a")),
+            ("python", 3, "{{f::FUNCTION}}", "def foo(a, b):a,b", (true, "f", "deffoo(a,b):a,b")),
+            ("r", 3, "{{f::FUNCTION}}", "g <- function(x){ x }", (true, "f", "function(x){x}")),
+            ("c", 3, "int y={{c::CHAR}}", "int y='a'", (true, "c", "'a'")),
+            ("julia", 3, "y = {{s::SYMBOL}}", "y=:a", (true, "s", ":a")),
+            ("julia", 3, "{{c::COMMENT}}", "# comment", (true, "c", "#comment")),
+            ("julia", 3, "y = {{b::BOOLEAN}}", "y=true", (true, "b", "true")),
+            ("julia", 3, "f{{a::ARGUMENT_LIST}}", "f(1,2)", (true, "a", "(1,2)")),
+            ("c_sharp", 3, "{{e::EXPRESSION}}","G(1);", (true, "e", "G(1);")),
+            ("r", 3, "x<-5 L", "x<-6L", (true, nothing, nothing)),  # this is because integer linterals are NOT saved by tree-sitter; match should be false
         ]
 
-        for (language, code_snippet, target_code, (expected_match, capture, expected_capture)) in simple_capture_test_data
-            result, _, _, _, _ = run_snippet(language, code_snippet, target_code)
+        for (language, tree_levels_to_prune, code_snippet, target_code, (expected_match, capture, expected_capture)) in simple_capture_test_data
+            result, _, _, _, _ = run_snippet(language, code_snippet, target_code; tree_levels_to_prune)
             _match = isempty(result) ? false : first(first(result))
             @test _match == expected_match
             if capture !== nothing

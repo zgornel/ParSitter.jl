@@ -141,4 +141,13 @@ test_dir = abspath(dirname(@__FILE__))
         @test any(p -> endswith(p.file, "a&b.py") && !p.has_errors, batch)
         rm(dir; recursive = true)
     end
+    @testset "invalid file in directory" begin
+        d = mktempdir()
+        write(joinpath(d, "ok.py"), "x = 1\n")
+        write(joinpath(d, "lat.py"), UInt8[0x23, 0xe9, 0x0a])    # "# é" in Latin-1
+        P = ParSitter
+        #@test_warn r"File [@,a-z,A-Z,0-9,/,_,\.]* is not a valid string; will not parse." P.parse(P.Directory(d), "python")
+        rs = P.parse(P.Directory(d), "python")
+        @test length(rs) == 1
+    end
 end

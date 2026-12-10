@@ -44,7 +44,8 @@ function _extract_placeholders(code::String)::Vector{Tuple{String, String, Strin
         content = match.captures[1]
         original = match.match
         if contains(content, "::")
-            @assert length(findall("::", content)) == 1 "Malformed specification; only one use of \"::\" allowed"
+            length(findall("::", content)) !== 1 &&
+                throw(ArgumentError("Malformed specification; only one use of \"::\" allowed"))
             # Named capture format: name::type
             parts = split(content, "::")
             capture_name = strip(parts[1])
@@ -195,8 +196,8 @@ function _location_of_replacement(text, original, replacement)
         pos === nothing && continue
         col = string((first(pos) - 1):(first(pos) + length(replacement) - 1))
         row = string((i - 1):(i - 1))
+        return (row = row, col = col)
     end
-    return (row = row, col = col)
 end
 
 """
@@ -240,7 +241,8 @@ query_tree, symbol_map, generated = parse_code_snippet_to_query(
 function parse_code_snippet_to_query(
         code_snippet::String,
         language::String;
-        custom_replacements::Dict = Dict()
+        custom_replacements::Dict = Dict(),
+        tree_levels_to_prune = 3
     )
     # Validate language
     if language ∉ LANGUAGES
@@ -274,7 +276,7 @@ function parse_code_snippet_to_query(
     #         break pruning if a node with more than 1 child encoundered
     #         i.e. the query contains multiple statements
     query_expr = _xml_node_to_tqexpr(code_tree.root, symbol_map, language)
-    query_expr = ParSitter.prune_from_root(query_expr, 3)  # remove first levels
+    query_expr = ParSitter.prune_from_root(query_expr, tree_levels_to_prune)  # remove at most # levels starting from root
     return query_expr, symbol_map, transformed_code
 end
 

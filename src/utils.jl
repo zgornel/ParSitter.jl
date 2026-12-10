@@ -73,9 +73,7 @@ function populate!(
         skip_content_ts_types;
         language_directory = ""
     )
-
     @assert ispath(language_directory) "No directory @$language_directory"
-
     for (root, _, files) in walkdir(language_directory)
         for file in files
             full_file = joinpath(language_directory, file)
@@ -126,8 +124,6 @@ function populate!(
             end
         end
     end
-
-    return
 end
 
 # Tree pruning methods
@@ -166,9 +162,9 @@ end
 
 Prunes `nlevels` from starting from the tree root. If `quickbreak` is true,
 the pruning stops at the first node with more than one child, even if
-less than `nlevels` were removed trom the tree. It can return:
+less than `nlevels` were removed from the tree. It can return:
  - `nothing` if the tree's depth is smaller than `nlevels`
- - a single node is there is one sub-tree of depth larger than `nlevels`
+ - a single node if there is one sub-tree of depth larger than `nlevels`
  - a vector of nodes whose original depth is larger than `nlevels`
 ```
 julia> using ParSitter, AbstractTrees
