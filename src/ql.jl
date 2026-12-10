@@ -8,31 +8,27 @@ Placeholder formats:
 - {{capture_name::capture_type}} - Named capture with type specification
 - {{::capture_type}} - Will not capture, used for insertion of valid `capture_type` code
 - {{some_valid_code}} - Generic valid code placeholder
+
+The capture name is not inserted into the generated source. That source gets the
+stock replacement for the type. A type may map to several tree-sitter types
+joined by `|`.
 """
 module QueryLanguage
 
 import Base.Regex
 import ..ParSitter
-import ..ParSitter: TreeQueryNode, DEFAULT_TYPE_REPLACEMENTS,
-    STRING_DELIMS, SKIP_CHILDREN_TYPES,
-    OVERRIDE_TYPES, KEEP_CONTENT_TS_TYPES, SKIP_CONTENT_TS_TYPES
-using Random
+import ..ParSitter: TreeQueryExpr, TreeQueryNode,
+    code_location, strip_space,
+    LANGUAGES, DEFAULT_TYPE_MAPPINGS, DEFAULT_TYPE_REPLACEMENTS,
+    SKIP_CHILDREN_TYPES, OVERRIDE_TYPES, KEEP_CONTENT_TS_TYPES,
+    DEFAULT_CAPTURE_SYM
 using EzXML
 using AbstractTrees
 
 export parse_code_snippet_to_query
 
-# Type for {{some_code}} i.e. replacements without `::`
-const GENERIC_TYPE = "GENERIC_CODE"
-
-"""
-Retrieves the comment symbol from DEFAULT_TYPE_REPLACEMENTS.
-All comments are assument to be of the form: \"<COMMENT_SYMBOL>comment\".
-"""
-function _get_comment_symbol(language; capture_type = "COMMENT")
-    return first(split(DEFAULT_TYPE_REPLACEMENTS[language][capture_type], "comment"))
-end
-
+const GENERIC_TYPE = "GENERIC_CODE"  # Type for {{some_code}} i.e. replacements without `::`
+const DEFAULT_TYPE_COMBINER = "|"  # character used to merge more concrete tree-sitter concrete types into a ParSitter type i.e. NUMBER = "integer | float")
 
 """
     _extract_placeholders(code::String) -> Vector{Tuple{String, String, String}}
@@ -48,7 +44,8 @@ function _extract_placeholders(code::String)::Vector{Tuple{String, String, Strin
         content = match.captures[1]
         original = match.match
         if contains(content, "::")
-            @assert length(findall("::", content)) == 1 "Malformed specification; only one use of \"::\" allowed"
+            length(findall("::", content)) !== 1 &&
+                throw(ArgumentError("Malformed specification; only one use of \"::\" allowed"))
             # Named capture format: name::type
             parts = split(content, "::")
             capture_name = strip(parts[1])
@@ -62,62 +59,21 @@ function _extract_placeholders(code::String)::Vector{Tuple{String, String, Strin
     return placeholders
 end
 
-const DEFAULT_STR_CHAR = "\""
-const RAND_STR_LEN = 10
-const FAILSAFE_STR = "string_failsafe"
-
-function _inquote_string_value(input_string, language)
-    str_char = get(STRING_DELIMS, language, DEFAULT_STR_CHAR)
-    _c = FAILSAFE_STR
-    try
-        _, _c, _ = split(input_string, str_char)
-    catch e
-        @warn "Could not split string using \\$str_char as string marker.\n$e"
+"""
+Generates a valid symbol name and code, depending on original capture_name,
+the type and language replacements. Returns code and symbol for symbol map.
+"""
+function _generate_code_replacement(capture_name, capture_type, language)
+    if !haskey(DEFAULT_TYPE_REPLACEMENTS, language)
+        throw(ArgumentError("Unsupported language: $language. Supported: $LANGUAGES"))
     end
-    return str_char * _c * "_" * randstring(RAND_STR_LEN) * str_char
-end
-
-function _dequote_string_value(input_string, language)
-    str_char = get(STRING_DELIMS, language, DEFAULT_STR_CHAR)
-    _, _c, _ = split(input_string, str_char)
-    return _c[1:(end - (RAND_STR_LEN + 1))]
-end
-
-
-"""
-Generates a valid symbol name depending on original capture_name, the type and language replacements.
-"""
-function _generate_name(capture_name, capture_type, language)
-    @assert haskey(DEFAULT_TYPE_REPLACEMENTS, language)
     lang_replacements = DEFAULT_TYPE_REPLACEMENTS[language]
-    @assert haskey(lang_replacements, capture_type) "$capture_type not found in replaceable entities for language $language"
-    return if isempty(capture_name)
-        if capture_type ∈ ["NUMBER", "BOOLEAN", "ARGUMENT_LIST"]
-            # When the code is not captured, code replacement values for specific types:
-            # numbers/booleans/argument lists, are inserted in generated code 'as is' i.e
-            # the content does not udergo specific treatment
-            return lang_replacements[capture_type]
-        elseif capture_type == "STRING"
-            return _inquote_string_value(lang_replacements[capture_type], language)
-        else
-            return lang_replacements[capture_type] * "_" * randstring(RAND_STR_LEN)
-        end
-    else
-        if capture_type == "COMMENT"
-            # Note: assumes NO space after comment symbol in  DEFAULT_TYPE_REPLACEMENTS
-            _comment_symbol = _get_comment_symbol(language; capture_type)
-            return _comment_symbol * capture_name * "_" * randstring(RAND_STR_LEN)
-        elseif capture_type == "STRING"
-            str_char = get(STRING_DELIMS, language, DEFAULT_STR_CHAR)
-            return _inquote_string_value(str_char * capture_name * str_char, language)
-        else
-            # Symbols that are captured have the original
-            # capture name in the randomized value
-            return capture_name * "_" * randstring(RAND_STR_LEN)
-        end
+    if !haskey(lang_replacements, capture_type)
+        throw(ArgumentError("$capture_type not found in replaceable entities for language $language"))
     end
+    replacement = lang_replacements[capture_type]
+    return replacement
 end
-
 
 """
     _replace_placeholder(capture_name::String, capture_type::String, language::String, custom_replacements::Dict) -> String
@@ -135,41 +91,43 @@ function _replace_placeholder(
         if haskey(custom_replacements, capture_name)
             return custom_replacements[capture_name], false
         else
-            @error "No replacement found for \"$capture_name\""
+            throw(ArgumentError("No replacement found for \"$capture_name\""))
         end
     end
     # Check language-specific replacements
-    generated_name = _generate_name(capture_name, capture_type, language)
-    is_capturable = ifelse(!isempty(capture_name), true, false)
-    return generated_name, is_capturable
+    generated_code = _generate_code_replacement(capture_name, capture_type, language)
+    is_capturable = !isempty(capture_name)
+    return generated_code, is_capturable
 end
 
 """
-    _parse_code_to_xml_tree(code::String, language::String)
-
-Parse code using tree-sitter and return the XML representation.
+Returns a tree-sitter (or composite) type for a Node from a ParSitter type and language
 """
-function _parse_code_to_xml_tree(code::String, language::String)
-    try
-        _output = ParSitter.parse(ParSitter.Code(code), language; escape_chars = false, print_code = false)
-        xmltree = ParSitter.build_xml_tree(_output)
-        return xmltree
-    catch e
-        @warn "Could not parse generated code, probably wrong query language formatting.\n$e"
-        return nothing
-    end
+function _get_node_type(node, capture_type, language)
+    fallback_type = node.name  # the fallback is taken for the GENERIC_TYPE
+    _language_types = DEFAULT_TYPE_MAPPINGS[language]
+    _override_types = OVERRIDE_TYPES[language]
+    _ts_type = get(_language_types, capture_type, fallback_type)
+    _override_type = get(_override_types, capture_type, nothing)
+    return _override_type === nothing || _ts_type == _override_type ? _ts_type : _override_type
 end
 
-
-__get_node_content(node::EzXML.Node, language) = begin
-    node_type = node.name
-    # Exceptions would go here
-    node_content = if language == "python" && node_type == "argument_list"
-        strip(replace(node.content, r"[(,),\s]*" => ""))
+"""
+Checks whether the current node is a symbol node: a node that corresponds to a location
+in the query code where a replacement (placeholder->type_replacement) has been done.
+Returns a boolean indicating whether the node is a symbol node or not
+and the location of the node.
+"""
+function _is_symbol_node(node, symbol_map, language)
+    location = code_location(node)
+    if location in keys(symbol_map)
+        # both location and types (ParSitter <-> tree-sitter) need to match
+        _, capture_type, _ = symbol_map[location]
+        sm_node_type = _get_node_type(node, capture_type, language)
+        return node.name in strip.(split(sm_node_type, DEFAULT_TYPE_COMBINER)), location
     else
-        strip(replace(node.content, r"\s" => ""))
+        return false, location
     end
-    return node_content
 end
 
 """
@@ -178,32 +136,28 @@ information from symbol mappings. Returns a `TreeQueryExpr{TreeQueryNode}`.
 """
 function _xml_node_to_tqexpr(node, symbol_map, language)
     node_type = node.name
-    node_content = __get_node_content(node, language)
+    node_content = strip_space(node.content)
     node_value = node_content
     skip_children = false
-    if node_content in keys(symbol_map) && node_type ∉ get(SKIP_CONTENT_TS_TYPES, language, [])
-        capture_type, is_capturable = symbol_map[node_content]
-        # Handling of nodes whose children will be skipped
-        # i.e. whole tree will be captured
-        if capture_type in get(SKIP_CHILDREN_TYPES, language, [])
+    capture_type = nothing
+    is_capturable = false
+    symbol_here, symbol_key = _is_symbol_node(node, symbol_map, language)
+    if symbol_here
+        capture_name, capture_type, is_capturable = symbol_map[symbol_key]
+        if capture_type in get(SKIP_CHILDREN_TYPES, language, []) || !is_capturable
             skip_children = true
         end
-        # Handling of nodes whose tree-sitter type will be preserved.
-        # This is the case when the type of value inserted in the generated
-        # code does not match the expectd tree-sitter query node type
-        node_type = get(get(OVERRIDE_TYPES, language, Dict()), capture_type, node_type)
+        # Handle types. The query tree node type will be an exact
+        # tree-sitter type or a custom composite of some sort.
+        node_type = _get_node_type(node, capture_type, language)
         if is_capturable
-            # We are dealing with an expression generated
-            if capture_type == "COMMENT"  # remove comment symbol from capturable name
-                _comment_symbol = _get_comment_symbol(language; capture_type)
-                node_value = replace(node_value, _comment_symbol => "")
-            end
-            if capture_type == "STRING"
-                node_value = _dequote_string_value(node_value, language)
-            end
-            node_value = "@" * replace(node_value, r"_.{10}$" => "")
+            node_value = DEFAULT_CAPTURE_SYM * capture_name
         else
-            node_value = "*"
+            # Non-capturable nodes:
+            # - for {{custom_replacement}}, we have capture_type == GENERIC_TYPE and the node takes
+            #   the exact, interpolated value
+            # - for the non-capturable {{::TYPE}} case, we match anything "*"
+            node_value = capture_type == GENERIC_TYPE ? node_content : "*"
         end
     else
         # Handling of nodes that are not capturable and
@@ -226,6 +180,25 @@ function _xml_node_to_tqexpr(node, symbol_map, language)
     return ParSitter.TreeQueryExpr(_node, child_exprs)
 end
 
+"""
+Function that given a text containing placeholders, the current placeholder
+and its replacements, returns the positions where in which one can find
+the replacement.
+"""
+function _location_of_replacement(text, original, replacement)
+    if occursin("\n", replacement)
+        throw(ArgumentError("Replacement must not contain new lines"))
+    end
+    buf = IOBuffer(text)
+    row, col = "-1:-1", "-1:-1"  # means replacement not found
+    for (i, l) in enumerate(eachline(buf))
+        pos = findfirst(original, l)
+        pos === nothing && continue
+        col = string((first(pos) - 1):(first(pos) + length(replacement) - 1))
+        row = string((i - 1):(i - 1))
+        return (row = row, col = col)
+    end
+end
 
 """
     parse_code_snippet_to_query(
@@ -236,33 +209,44 @@ end
 
 Parse a code snippet with capture placeholders and convert it to a TreeQueryExpr.
 
+`{{name::TYPE}}` captures under `name`. `{{::TYPE}}` matches and stores nothing.
+`{{token}}` inserts `custom_replacements["token"]`, which must be a single line.
+The stand-in uses the stock replacement for `TYPE`, not the capture name.
+The symbol map is keyed by that stand-in's `(row, col)` and stores
+`(name, TYPE, was named)`. A node type may list several tree-sitter types
+separated by `|`. An operator is not a capture type, and the operator symbol
+does not decide whether the snippet matches.
+
 # Arguments
-- `code_snippet::String`: Code with placeholders like `{{name::type}}`, `{{::type}}` or `{{custom_code}}`
-- `language::String`: Programming language ("python", "julia", "c", "c#", "r")
+- `code_snippet::String`: Code with placeholders like `{{name::TYPE}}`, `{{::TYPE}}` or `{{custom_code}}`
+- `language::String`: Programming language ("python", "julia", "c", "c_sharp", "r")
 - `custom_replacements::Dict`: Optional replacements for `{{custom_code}}` placeholders
 
 # Returns
- - a `TreeQueryExpr` ready to be used with `ParSitter.match_tree`
- - symbol map whith introduced symbols and ParSitter types
- - the generated code
+ - a `TreeQueryExpr` ready for `match_tree` and `query`
+ - a symbol map from the stand-in location to `(name, TYPE, was named)`
+ - the source that was parsed after placeholders were replaced
 
 # Example
 ```julia
 code = \"\"\"
-def {{func_name::identifier}}():
+def {{func_name::IDENTIFIER}}():
     {{code}}
 \"\"\"
-query_expr = ParSitter.QueryLanguage.parse_code_snippet_to_query(code, "python"; custom_replacements=Dict("code"=>"pass"))
+query_tree, symbol_map, generated = parse_code_snippet_to_query(
+    code, "python"; custom_replacements=Dict("code" => "pass")
+)
+```
 """
 function parse_code_snippet_to_query(
         code_snippet::String,
         language::String;
-        custom_replacements::Dict = Dict()
+        custom_replacements::Dict = Dict(),
+        tree_levels_to_prune = 3
     )
     # Validate language
-    valid_languages = collect(keys(ParSitter.LANGUAGE_MAP))
-    if language ∉ valid_languages
-        error("Unsupported language: $language. Supported: $valid_languages")
+    if language ∉ LANGUAGES
+        throw(ArgumentError("Unsupported language: $language. Supported: $LANGUAGES"))
     end
     # step 1: find placeholders {{capture_name::capture_type}}, {{::no_capture_type}}
     #         or {{generic_code}} with valid code
@@ -277,14 +261,22 @@ function parse_code_snippet_to_query(
             language,
             custom_replacements
         )
-        transformed_code = replace(transformed_code, original => replacement)
-        push!(symbol_map, replacement => (capture_type, is_capturable))
+        position = _location_of_replacement(transformed_code, original, replacement)
+        transformed_code = replace(transformed_code, original => replacement, count = 1)  # replace 1 by 1
+        push!(symbol_map, position => (capture_name, capture_type, is_capturable))
     end
     # step 3: parse code with treesitter
-    _tree = _parse_code_to_xml_tree(transformed_code, language)
-    _tree === nothing && return nothing, symbol_map, transformed_code  # return symbol map, transformed code for debugging
-    # step 4: transform parsed tree to TreeQueryExpr
-    query_expr = _xml_node_to_tqexpr(_tree.root, symbol_map, language)
+    code_tree = try
+        ParSitter.parse_code_to_xml_tree(transformed_code, language)
+    catch e
+        @warn "Could not parse generated code, probably wrong query language formatting.\n$e"
+        return nothing, symbol_map, transformed_code  # return symbol map, transformed code for debugging
+    end
+    # step 4: transform parsed tree to TreeQueryExpr and prune top nodes:
+    #         break pruning if a node with more than 1 child encoundered
+    #         i.e. the query contains multiple statements
+    query_expr = _xml_node_to_tqexpr(code_tree.root, symbol_map, language)
+    query_expr = ParSitter.prune_from_root(query_expr, tree_levels_to_prune)  # remove at most # levels starting from root
     return query_expr, symbol_map, transformed_code
 end
 

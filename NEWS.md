@@ -1,3 +1,19 @@
+v0.3.0
+------
+ - improved query language
+ - tree query optimizations
+ - remove parsitter.jl CLI
+ - many bugfixes
+ - rewritten documentation
+- Breaking changes:
+  - The minimum Julia version is now `v1.13`.
+  - Query node types can be lists joined by `|`. Node value comparison for types must not use `==`
+  - generated queries are rooted at the construct, not at sources, so they match at more places
+  - `get_capture` returns a bare value or a vector, and no longer throws on several values
+  - query generation: identifiers are now X or var instead of `name_<random>`, so printed generated code looks different.
+  - `merge!` for `::MultiDict`, the CLI and the `NTuple` method have been removed
+  - new exports: `strip_space`, `parse_code_to_xml_tree`, `TreeQueryExpr`, `TreeQueryNode`, `QueryLanguage`
+
 v0.2.7
 ------
  - remove legacy language mappings in code

@@ -1,14 +1,19 @@
 using TOML
 
 """
-Map from internal language names to `tree-sitter` compatible scopes.
+ParSitter languages.
 """
-const LANGUAGE_MAP = Dict{String, String}()
+const LANGUAGES = Set{String}()
 
 """
 Supported file extensions for the languages.
 """
 const FILE_EXTENSIONS = Dict{String, Vector{String}}()
+
+"""
+Query generation type mappings from ParSitter to tree-sitter.
+"""
+const DEFAULT_TYPE_MAPPINGS = Dict{String, Dict{String, String}}()
 
 """
 Query generation type-related placeholder replacements.
@@ -47,11 +52,19 @@ const SKIP_CONTENT_TS_TYPES = Dict{String, Vector{String}}()
 
 """
 Reads the contents of `language_directory` and populates the constants:
-`LANGUAGE_MAP`, `FILE_EXTENSIONS` and `DEFAULT_TYPE_REPLACEMENTS`.
+ - `LANGUAGES`: lists ParSitter language names
+ - `FILE_EXTENSIONS`: maps ParSitter language names to file extensions,
+ - `DEFAULT_TYPE_REPLACEMENTS`: indicates language-specific values for types in query generation
+ - `STRING_DELIMS`: indicates language-specific string delimiters
+ - `SKIP_CHILDREN_TYPES`: indicates which specific ParSitter types' have their sub-trees ignored in matching
+ - `OVERRIDE_TYPES`: replacement mapping for the tree-sitter types of generated query nodes
+ - `KEEP_CONTENT_TS_TYPES`: tree-sitter types whose content is kept in the query as it needs to match
+ - `SKIP_CONTENT_TS_TYPES`: tree-sitter node types whose content is ignored in query generation
 """
 function populate!(
         language_map,
         all_file_extensions,
+        default_type_mappings,
         default_type_replacements,
         string_delims,
         skip_children_types,
@@ -60,9 +73,7 @@ function populate!(
         skip_content_ts_types;
         language_directory = ""
     )
-
     @assert ispath(language_directory) "No directory @$language_directory"
-
     for (root, _, files) in walkdir(language_directory)
         for file in files
             full_file = joinpath(language_directory, file)
@@ -74,8 +85,8 @@ function populate!(
                 # Read file contents into variables
                 is_enabled = get(contents, "enabled", false)
                 _parsitter_name = get(contents, "parsitter-name", nothing)
-                _tree_sitter_scope = get(contents, "tree-sitter-scope", nothing)
                 _file_extensions = get(contents, "file-extensions", nothing)
+                _type_mappings = get(contents, "type-mappings", nothing)
                 _type_replacements = get(contents, "type-replacements", nothing)
                 _string_delims = get(contents, "string-delim", nothing)
                 _skip_children_types = get(contents, "skip-children-types", nothing)
@@ -84,8 +95,8 @@ function populate!(
                 _skip_content_ts_types = get(contents, "skip-content-ts-types", nothing)
                 # Checks of the fields presence
                 @assert !isnothing(_parsitter_name) "Missing \"parsitter-name\" field @$file"
-                @assert !isnothing(_tree_sitter_scope) "Missing \"tree-sitter-scope\" field @$file"
                 @assert !isnothing(_file_extensions) "Missing \"file-extensions\" field @$file"
+                @assert !isnothing(_type_mappings) "Missing \"type-mappings\" field @$file"
                 @assert !isnothing(_type_replacements) "Missing \"type-replacements\" field @$file"
                 @assert !isnothing(_string_delims) "Missing \"string-delim\" field @$file"
                 @assert !isnothing(_skip_children_types) "Missing \"skip-children-types\" field @$file"
@@ -94,11 +105,13 @@ function populate!(
                 @assert !isnothing(_skip_content_ts_types) "Missing \"skip-content-ts-types\" field @$file"
                 # Checks of the fields values
                 @assert !isempty(_file_extensions) "Empty\"file-extensions\" value @$file"
+                @assert !isempty(_type_mappings) "Empty \"type-mappings\" value @$file"
                 @assert !isempty(_type_replacements) "Empty \"type-replacements\" value @$file"
                 # Fill in the globals
                 if is_enabled
-                    push!(language_map, _parsitter_name => _tree_sitter_scope)
+                    push!(language_map, _parsitter_name)
                     push!(all_file_extensions, _parsitter_name => _file_extensions)
+                    push!(default_type_mappings, _parsitter_name => _type_mappings)
                     push!(default_type_replacements, _parsitter_name => _type_replacements)
                     push!(string_delims, _parsitter_name => _string_delims)
                     push!(skip_children_types, _parsitter_name => _skip_children_types)
@@ -111,8 +124,6 @@ function populate!(
             end
         end
     end
-
-    return
 end
 
 # Tree pruning methods
@@ -126,7 +137,7 @@ remove any direct child whose subtree contains `value` in any of its nodes
 as `prune!(root, nodevalue(root))` to prune duplicates of the root value).
 Assumes `AbstractTrees.children(node)` returns a mutable `Vector`, standard for most
 custom `Node` types. A custom function `nodevalue_function` can be applied to
-each node to extract its value for the comparision with `value`.
+each node to extract its value for the comparison with `value`.
 """
 function prune!(node, value; nodevalue_function = AbstractTrees.nodevalue)
     # 1. Recursively prune deeper levels first (bottom-up)
@@ -145,3 +156,55 @@ function subtree_contains(node, value; nodevalue_function = AbstractTrees.nodeva
     return nodevalue_function(node) == value ||
         any(subtree_contains(c, value; nodevalue_function) for c in AbstractTrees.children(node))
 end
+
+"""
+    prune_from_root(tree, nlevels, level=0, quickbreak=true)
+
+Prunes `nlevels` from starting from the tree root. If `quickbreak` is true,
+the pruning stops at the first node with more than one child, even if
+less than `nlevels` were removed from the tree. It can return:
+ - `nothing` if the tree's depth is smaller than `nlevels`
+ - a single node if there is one sub-tree of depth larger than `nlevels`
+ - a vector of nodes whose original depth is larger than `nlevels`
+```
+julia> using ParSitter, AbstractTrees
+       t = build_tq_tree((1,(2,(3,4,(5,6)))))
+       p = ParSitter.prune_from_root(t, 3, 0, true)
+       p2 = ParSitter.prune_from_root(t, 3, 0, false)
+       print_tree(p);
+       println("-----")
+       [print_tree(pi) for pi in p2];
+3
+├─ 4
+└─ 5
+   └─ 6
+-----
+4
+5
+└─ 6
+"""
+
+function prune_from_root(tree, nlevels, level = 0, quickbreak = true)
+    ch = children(tree)
+    if level < nlevels
+        isempty(ch) && return nothing
+        quickbreak && length(ch) > 1 && return tree
+        trees = [
+            prune_from_root(c, nlevels, level + 1, quickbreak)
+                for c in ch
+        ]
+        filter!(!isnothing, trees)
+        if length(trees) == 0
+            return nothing
+        elseif length(trees) == 1
+            return only(trees)
+        else
+            return trees
+        end
+    else
+        return tree
+    end
+end
+
+# Fast version on replace(s, r"\s"+>"")
+strip_space(s) = String(filter(!isspace, s))

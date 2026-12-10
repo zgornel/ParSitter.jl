@@ -1,6 +1,5 @@
 # Run this script with `julia --project ./scripts/tq_trees_query_example.jl`
 using AbstractTrees
-using Revise
 using ParSitter
 target = (1, 2, 3, (4, 2, 6, (1, 2, 1)), ("@v0", 2, "@v2"))
 query = ("@v0", "2", "@v2")

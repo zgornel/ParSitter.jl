@@ -1,10 +1,10 @@
 using ParSitter, AbstractTrees
 
 # Define helper functions
-_target_nodevalue(n) = (string.(strip(replace(n.content, r"[\s]" => ""))), n.name)
+_target_nodevalue(n) = (strip_space(n.content), n.name)
 _query_nodevalue(n) = (ifelse(ParSitter.is_capture_node(n).is_match, string(split(n.head.value, "@")[1]), n.head.value), n.head.type)
 _apply_regex_glob(tn, qn) = ParSitter.is_capture_node(qn; capture_sym = "@").is_match || qn.head.value == "*"
-_capture_function(n) = (v = strip(replace(n.content, r"[\s]" => "")), srow = n["srow"], erow = n["erow"], scol = n["scol"], ecol = n["ecol"])
+_capture_function(n) = (v = strip_space(n.content), srow = n["srow"], erow = n["erow"], scol = n["scol"], ecol = n["ecol"])
 _capture_on_empty_query_value(tt, qt) = (
     (
         ParSitter.is_capture_node(qt; capture_sym = "@").is_match &&

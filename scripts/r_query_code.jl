@@ -1,5 +1,4 @@
 using AbstractTrees, EzXML
-using Revise
 using ParSitter
 
 _R_file = (ParSitter.File(abspath(expanduser("~/vub/code/aivet/notes/extracted_code.r"))), "r")
@@ -50,10 +49,10 @@ query = ParSitter.build_tq_tree(
 
 # Query helper functions
 #_target_nodevalue(n) = strip(string(n.name))
-_target_nodevalue(n) = strip(replace(n.content, r"[\s]" => ""))
+_target_nodevalue(n) = strip_space(n.content)
 _query_nodevalue(n) = ifelse(ParSitter.is_capture_node(n).is_match, string(split(n.head, "@")[1]), n.head)
 _apply_regex_glob(tn, qn) = ParSitter.is_capture_node(qn; capture_sym = "@").is_match || qn.head == "*"
-_capture_function(n) = (v = strip(replace(n.content, r"[\s]" => "")), srow = n["srow"], erow = n["erow"], scol = n["scol"], ecol = n["ecol"])
+_capture_function(n) = (v = strip_space(n.content), srow = n["srow"], erow = n["erow"], scol = n["scol"], ecol = n["ecol"])
 
 
 RULES = [
