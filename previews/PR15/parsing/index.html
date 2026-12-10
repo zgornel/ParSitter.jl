@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Parsing source · ParSitter</title><meta name="title" content="Parsing source · ParSitter"/><meta property="og:title" content="Parsing source · ParSitter"/><meta property="twitter:title" content="Parsing source · ParSitter"/><meta name="description" content="Documentation for ParSitter."/><meta property="og:description" content="Documentation for ParSitter."/><meta property="twitter:description" content="Documentation for ParSitter."/><script data-outdated-warner src="../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL=".."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../assets/documenter.js"></script><script src="../search_index.js"></script><script src="../siteinfo.js"></script><script src="../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../">ParSitter</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../">Introduction</a></li><li><a class="tocitem" href="../getting-started/">Getting started</a></li><li><a class="tocitem" href="../concepts/">Concepts</a></li><li><a class="tocitem" href="../match-modes/">Match modes</a></li><li class="is-active"><a class="tocitem" href>Parsing source</a><ul class="internal"><li><a class="tocitem" href="#Languages"><span>Languages</span></a></li><li><a class="tocitem" href="#A-string"><span>A string</span></a></li><li><a class="tocitem" href="#Syntax-errors"><span>Syntax errors</span></a></li><li><a class="tocitem" href="#A-file"><span>A file</span></a></li><li><a class="tocitem" href="#A-directory"><span>A directory</span></a></li></ul></li><li><a class="tocitem" href="../query-language/">Query language</a></li><li><a class="tocitem" href="../cookbook/">Cookbook</a></li><li><a class="tocitem" href="../advanced/">Advanced matching</a></li><li><a class="tocitem" href="../api/">API reference</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Parsing source</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Parsing source</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/zgornel/ParSitter.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/zgornel/ParSitter.jl/blob/master/docs/src/parsing.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Parsing-source"><a class="docs-heading-anchor" href="#Parsing-source">Parsing source</a><a id="Parsing-source-1"></a><a class="docs-heading-anchor-permalink" href="#Parsing-source" title="Permalink"></a></h1><p>Parsing turns source into an XML tree. The match functions you already used accept that tree as a target. Querying it is the next page.</p><h2 id="Languages"><a class="docs-heading-anchor" href="#Languages">Languages</a><a id="Languages-1"></a><a class="docs-heading-anchor-permalink" href="#Languages" title="Permalink"></a></h2><p>The language name is the <code>parsitter-name</code> from that language&#39;s map. These are the names and extensions shipped with this build:</p><pre><code class="language-julia hljs">using ParSitter
+
+println(&quot;language    extensions&quot;)
+for language in sort!(collect(ParSitter.LANGUAGES))
+    extensions = join(ParSitter.FILE_EXTENSIONS[language], &quot;, &quot;)
+    println(rpad(language, 12), extensions)
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">language    extensions
+c           .h, .c
+c_sharp     .cs
+julia       .jl
+python      .py
+r           .r, .R</code></pre><p>Anything else throws <code>ArgumentError</code>. The set inside the message is not in a stable order, so print it rather than comparing the string.</p><pre><code class="language-julia hljs">using ParSitter
+
+try
+    parse(ParSitter.Code(&quot;x = 1&quot;), &quot;cobol&quot;)
+    println(&quot;parsed&quot;)
+catch err
+    println(sprint(showerror, err))
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">ArgumentError: Unrecognized language cobol. Supported: Set([&quot;julia&quot;, &quot;r&quot;, &quot;c_sharp&quot;, &quot;python&quot;, &quot;c&quot;])</code></pre><h2 id="A-string"><a class="docs-heading-anchor" href="#A-string">A string</a><a id="A-string-1"></a><a class="docs-heading-anchor-permalink" href="#A-string" title="Permalink"></a></h2><p>Wrap the source in <a href="../api/#ParSitter.Code"><code>ParSitter.Code</code></a> and pass the language name. You get a <a href="../api/#ParSitter.ParseResult"><code>ParseResult</code></a>.</p><pre><code class="language-julia hljs">using ParSitter
+
+code = &quot;def hello():\n    return 1\n&quot;
+parsed = parse(ParSitter.Code(code), &quot;python&quot;)
+println(&quot;file = &quot;, parsed.file)
+println(&quot;has_errors = &quot;, parsed.has_errors)
+println(&quot;xml starts with: &quot;, first(parsed.parsed, 38))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">file = nothing
+has_errors = false
+xml starts with: &lt;?xml version=&quot;1.0&quot;?&gt;
+&lt;sources&gt;
+  &lt;sou</code></pre><p><code>file</code> is <code>nothing</code> for a string. <code>parsed</code> is the XML document. <code>has_errors</code> is <code>true</code> when tree-sitter reported a syntax error, or when the parser could not run.</p><p><a href="../api/#ParSitter.build_xml_tree"><code>build_xml_tree</code></a> takes the <code>ParseResult</code> or the XML string. The node you pass to <a href="../api/#ParSitter.query"><code>query</code></a> is <code>tree.root</code>.</p><p><a href="../api/#ParSitter.print_code_tree"><code>print_code_tree</code></a> parses a string and prints the tree. Each node is <code>(type, id, location, preview)</code>:</p><ul><li><code>type</code> is the tree-sitter node type, such as <code>function_definition</code> or <code>identifier</code>.</li><li><code>id</code> is a hash of that XML node. It changes from run to run.</li><li><code>location</code> is <code>(row = start:end, col = start:end)</code>. Nodes that do not come from the source print <code>-1:-1</code>.</li><li><code>preview</code> is a shortened view of the node&#39;s text. The XML document adds its own whitespace, so treat the preview as a hint.</li></ul><pre><code class="language-julia hljs">using ParSitter
+
+print_code_tree(&quot;def hello():\n    return 1\n&quot;, &quot;python&quot;; maxdepth = 5)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">(&quot;sources&quot;, &quot;0xd76a70ed7e341a78&quot;, (row = &quot;-1:-1&quot;, col = &quot;-1:-1&quot;), &quot; def hello ( ) : ret...&quot;)
+└─ (&quot;source&quot;, &quot;0x580abaf07b534d7f&quot;, (row = &quot;-1:-1&quot;, col = &quot;-1:-1&quot;), &quot; def hello ( ) : ret...&quot;)
+   └─ (&quot;module&quot;, &quot;0x4e667d42dab167b0&quot;, (row = &quot;0:2&quot;, col = &quot;0:0&quot;), &quot; def hello ( ) : ret...&quot;)
+      └─ (&quot;function_definition&quot;, &quot;0xeb2a87843c8d8058&quot;, (row = &quot;0:1&quot;, col = &quot;0:12&quot;), &quot; def hello ( ) : ret...&quot;)
+         ├─ (&quot;identifier&quot;, &quot;0xd4be7d3d688dda82&quot;, (row = &quot;0:0&quot;, col = &quot;4:9&quot;), &quot;hello&quot;)
+         ├─ (&quot;parameters&quot;, &quot;0x8d531ae79aa2160b&quot;, (row = &quot;0:0&quot;, col = &quot;9:11&quot;), &quot; ( ) &quot;)
+         └─ (&quot;block&quot;, &quot;0x8c182e6f18d22213&quot;, (row = &quot;1:1&quot;, col = &quot;4:12&quot;), &quot; return 1 &quot;)
+            └─ (&quot;return_statement&quot;, &quot;0xb272e83610f51f2f&quot;, (row = &quot;1:1&quot;, col = &quot;4:12&quot;), &quot; return 1 &quot;)
+               ⋮</code></pre><p>Rows and columns on real syntax nodes are 0-based, and the end is exclusive. <a href="../query-language/#Query-language">Query language</a> uses those numbers to cut the original source back out.</p><p>This printer drops the hash and stops at <code>maxdepth</code>. It is enough while you are deciding what a snippet has to mention.</p><pre><code class="language-julia hljs">using ParSitter, AbstractTrees
+
+function show_nodes(node; maxdepth = 5, depth = 0)
+    depth &gt; maxdepth &amp;&amp; return
+    row = haskey(node, &quot;srow&quot;) ? node[&quot;srow&quot;] : &quot;-&quot;
+    col = haskey(node, &quot;scol&quot;) ? node[&quot;scol&quot;] : &quot;-&quot;
+    println(&quot;  &quot;^depth, node.name, &quot; @ &quot;, row, &quot;:&quot;, col)
+    depth == maxdepth &amp;&amp; return
+    for child in children(node)
+        show_nodes(child; maxdepth, depth = depth + 1)
+    end
+end
+
+code = &quot;def hello():\n    return 1\n&quot;
+tree = build_xml_tree(parse(ParSitter.Code(code), &quot;python&quot;))
+show_nodes(tree.root; maxdepth = 5)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">sources @ -:-
+  source @ -:-
+    module @ 0:0
+      function_definition @ 0:0
+        identifier @ 0:4
+        parameters @ 0:9
+        block @ 1:4
+          return_statement @ 1:4</code></pre><p><code>parameters</code> and <code>block</code> are children of <code>function_definition</code>. A snippet for this function has to account for that. The query language builds the tree for you.</p><h2 id="Syntax-errors"><a class="docs-heading-anchor" href="#Syntax-errors">Syntax errors</a><a id="Syntax-errors-1"></a><a class="docs-heading-anchor-permalink" href="#Syntax-errors" title="Permalink"></a></h2><p>A broken program still produces a <code>ParseResult</code>. The tree can hold <code>ERROR</code> nodes where tree-sitter recovered.</p><pre><code class="language-julia hljs">using ParSitter
+
+broken = parse(ParSitter.Code(&quot;def (:\n&quot;), &quot;python&quot;)
+println(&quot;has_errors = &quot;, broken.has_errors)
+println(&quot;xml is empty = &quot;, isempty(broken.parsed))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">has_errors = true
+xml is empty = false</code></pre><p>Check <code>has_errors</code> before you trust a capture.</p><p><code>parse</code> on a string also takes <code>escape_chars</code> and <code>print_code</code>. Leave <code>escape_chars</code> at <code>false</code> for ordinary source. Set it when the string contains the two-character sequences <code>\n</code>, <code>\t</code>, or <code>\r</code> and those sequences should become a real newline, tab, or return. <code>print_code = true</code> prints the text that is sent to the parser.</p><h2 id="A-file"><a class="docs-heading-anchor" href="#A-file">A file</a><a id="A-file-1"></a><a class="docs-heading-anchor-permalink" href="#A-file" title="Permalink"></a></h2><p><a href="../api/#ParSitter.File"><code>ParSitter.File</code></a> parses one path. <code>ParseResult.file</code> is the absolute path. A path that cannot be read returns an empty <code>parsed</code> string and <code>has_errors = true</code>, and a warning is printed.</p><pre><code class="language-julia hljs">root = mktempdir()
+path = joinpath(root, &quot;hello.py&quot;)
+write(path, &quot;def hello():\n    return 1\n&quot;)
+parsed = parse(ParSitter.File(path), &quot;python&quot;)
+println(&quot;errors = &quot;, parsed.has_errors)
+println(&quot;name = &quot;, basename(parsed.file))
+show_nodes(build_xml_tree(parsed).root; maxdepth = 4)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">errors = false
+name = hello.py
+sources @ -:-
+  source @ -:-
+    module @ 0:0
+      function_definition @ 0:0
+        identifier @ 0:4
+        parameters @ 0:9
+        block @ 1:4</code></pre><h2 id="A-directory"><a class="docs-heading-anchor" href="#A-directory">A directory</a><a id="A-directory-1"></a><a class="docs-heading-anchor-permalink" href="#A-directory" title="Permalink"></a></h2><p><a href="../api/#ParSitter.Directory"><code>ParSitter.Directory</code></a> keeps the files whose extension is registered for that language and parses them in one tree-sitter process. The extension comparison ignores case. You get a vector of <code>ParseResult</code>, one per file. Other extensions are skipped.</p><pre><code class="language-julia hljs">using ParSitter
+
+root = mktempdir()
+write(joinpath(root, &quot;a.py&quot;), &quot;def f():\n    return 1\n&quot;)
+write(joinpath(root, &quot;b.py&quot;), &quot;def g():\n    return 2\n&quot;)
+write(joinpath(root, &quot;notes.txt&quot;), &quot;not parsed\n&quot;)
+results = parse(ParSitter.Directory(root), &quot;python&quot;)
+println(&quot;files = &quot;, length(results))
+for result in sort!(results; by = r -&gt; basename(r.file))
+    println(basename(result.file), &quot;  errors = &quot;, result.has_errors)
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">files = 2
+a.py  errors = false
+b.py  errors = false</code></pre><p><a href="../api/#ParSitter.parse_code_to_xml_tree"><code>parse_code_to_xml_tree</code></a> parses a string and returns the XML tree. The query language uses it internally.</p><pre><code class="language-julia hljs">tree = parse_code_to_xml_tree(&quot;def hello():\n    return 1\n&quot;, &quot;python&quot;)</code></pre><p>The next page writes a query as a Python function and runs it against one of these trees.</p><script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11/+esm';
+mermaid.initialize({
+    startOnLoad: true,
+    theme: "neutral"
+});
+</script></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../match-modes/">« Match modes</a><a class="docs-footer-nextpage" href="../query-language/">Query language »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 10 December 2026 13:05">Thursday 10 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
