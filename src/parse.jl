@@ -101,6 +101,125 @@ function _make_parse_file_cmd(file::String, language::String)
     return VERSION >= v"1.13" ? pipeline(cmd, stderr = devnull) : pipeline(cmd)
 end
 
+# `--paths` reads the file list, so one process can parse a whole directory
+# without putting every path on the command line.
+function _make_parse_paths_cmd(listfile::String, language::String)
+    tree_sitter_bin_path = _tree_sitter_bin_path()
+    lib_path, lang_name = _tree_sitter_lib_path(language)
+    cmd = `$tree_sitter_bin_path parse -q -x --lib-path $lib_path --lang-name $lang_name --paths $listfile`
+    return VERSION >= v"1.13" ? pipeline(cmd, stderr = devnull) : pipeline(cmd)
+end
+
+# tree-sitter writes the path into the XML attribute without escaping.
+_xml_safe_path(path) = !occursin(r"[&<>\"'\r\n]", path)
+
+_xml_unescape(text) = replace(
+    text,
+    "&quot;" => "\"",
+    "&apos;" => "'",
+    "&lt;" => "<",
+    "&gt;" => ">",
+    "&amp;" => "&",
+)
+
+# Pull each `<source>` element out of a combined document. Text is escaped by
+# tree-sitter, so a literal `</source>` in the program cannot close the tag.
+function _source_fragments(xml::AbstractString)
+    fragments = Tuple{String, String}[]
+    pos = 1
+    while true
+        start = findnext("<source ", xml, pos)
+        start === nothing && break
+        name_at = findnext("name=\"", xml, first(start))
+        name_at === nothing && break
+        name_from = last(name_at) + 1
+        name_to = findnext('"', xml, name_from)
+        name_to === nothing && break
+        name = _xml_unescape(xml[name_from:(name_to - 1)])
+        depth = 0
+        i = first(start)
+        stop = nothing
+        while true
+            open_at = findnext("<source", xml, i)
+            close_at = findnext("</source>", xml, i)
+            close_at === nothing && break
+            opens_source = open_at !== nothing &&
+                first(open_at) < first(close_at) &&
+                (
+                startswith(SubString(xml, first(open_at)), "<source ") ||
+                    startswith(SubString(xml, first(open_at)), "<source>")
+            )
+            if opens_source
+                depth += 1
+                i = last(open_at) + 1
+            else
+                depth -= 1
+                i = last(close_at) + 1
+                if depth == 0
+                    stop = last(close_at)
+                    break
+                end
+            end
+        end
+        stop === nothing && break
+        body = xml[first(start):stop]
+        push!(
+            fragments,
+            (name, "<?xml version=\"1.0\"?>\n<sources>\n" * body * "\n</sources>\n"),
+        )
+        pos = stop + 1
+    end
+    return fragments
+end
+
+function _parse_file_batch(files::Vector{String}, language::String)
+    results = Vector{ParseResult}(undef, length(files))
+    tmp = mktempdir()
+    try
+        listed = String[]
+        indexes = Int[]
+        for (i, path) in pairs(files)
+            readable = try
+                open(path, "r") do io
+                end
+                true
+            catch
+                false
+            end
+            if !readable
+                @warn "Could not read $path"
+                results[i] = ParseResult(path, "", true)
+                continue
+            end
+            batch_path = path
+            if !_xml_safe_path(path)
+                batch_path = joinpath(tmp, string(i, ".src"))
+                cp(path, batch_path; force = true)
+            end
+            push!(listed, batch_path)
+            push!(indexes, i)
+        end
+        if !isempty(listed)
+            listfile = joinpath(tmp, "paths.txt")
+            open(listfile, "w") do io
+                for path in listed
+                    println(io, path)
+                end
+            end
+            xml, _ = _read_tree_sitter_xml(_make_parse_paths_cmd(listfile, language))
+            by_name = Dict(name => fragment for (name, fragment) in _source_fragments(xml))
+            for (batch_path, i) in zip(listed, indexes)
+                fragment = get(by_name, batch_path, get(by_name, abspath(batch_path), ""))
+                has_errors = isempty(fragment) || occursin("<ERROR", fragment)
+                results[i] = ParseResult(files[i], fragment, has_errors)
+            end
+        end
+        return results
+    finally
+        rm(tmp; recursive = true, force = true)
+    end
+end
+
 # tree-sitter prints the XML document and, on syntax errors, a trailing summary
 # line on stdout, then exits non-zero. Keep the document and drop the summary.
 function _extract_tree_sitter_xml(raw::AbstractString)
@@ -192,24 +311,23 @@ end
 """
     parse(code::Directory, language::String)
 
-Parsing function for `::Directory` objects. Reads the contents of the directory
-and for supported files, calls the parsing method for `::File` objects.
+Parsing function for `::Directory` objects. Reads the supported files in the
+directory and parses them in one tree-sitter process.
 """
 function Base.parse(dir::Directory, language::String)
-    parses = Vector{ParseResult}()
-    for (root, _, files) in walkdir(dir.name)
-        for file in files
+    check_language(language, _tree_sitter_language_names())
+    files = String[]
+    for (root, _, names) in walkdir(dir.name)
+        for name in names
             if any(
-                    endswith(lowercase(file), lowercase(_ext))
+                    endswith(lowercase(name), lowercase(_ext))
                         for _ext in get(FILE_EXTENSIONS, language, [])
                 )
-                _file = File(joinpath(root, file))
-                _parsed = parse(_file, language)
-                push!(parses, _parsed)
+                push!(files, abspath(joinpath(root, name)))
             end
         end
     end
-    return parses
+    return _parse_file_batch(files, language)
 end
 
 """

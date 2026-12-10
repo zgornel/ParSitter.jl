@@ -782,6 +782,29 @@ end
     end
 end
 
+@testset "performance" begin
+    # Distinct sibling values. The search used to build every combination up
+    # front; these bounds sit under that cost and above a warm specialized call.
+    target = ParSitter.build_tq_tree((0, (1:24)...))
+    query = ParSitter.build_tq_tree((0, (1:6)...))
+    ParSitter.match_tree(target, query; match_type = :strict)
+    @test (@elapsed ParSitter.match_tree(target, query; match_type = :strict)) < 1.0
+    wide = ParSitter.build_tq_tree((0, (1:12)...))
+    partial = ParSitter.build_tq_tree((0, (1:6)...))
+    ParSitter.match_tree(wide, partial; match_type = :nonstrict)
+    @test (@elapsed ParSitter.match_tree(wide, partial; match_type = :nonstrict)) < 1.0
+    # The roots match, so the search has to place nine query children that fit
+    # no target child. That used to try every query order.
+    miss_t = ParSitter.build_tq_tree((0, (1:9)...))
+    miss_q = ParSitter.build_tq_tree((0, (100:108)...))
+    ParSitter.match_tree(miss_t, miss_q; match_type = :speculative)
+    @test (@elapsed ParSitter.match_tree(miss_t, miss_q; match_type = :speculative)) < 1.0
+
+    counted = ParSitter.query(target, query; match_type = :strict)
+    @test length(counted) == length(collect(AbstractTrees.PreOrderDFS(target)))
+    @test sum(first, counted) == 1
+end
+
 @testset "get_capture" begin
     @testset "get_capture returns every value for a key" begin
         captures = MultiDict("v" => 4, "v" => -4)

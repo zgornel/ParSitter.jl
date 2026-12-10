@@ -8,12 +8,17 @@ Placeholder formats:
 - {{capture_name::capture_type}} - Named capture with type specification
 - {{::capture_type}} - Will not capture, used for insertion of valid `capture_type` code
 - {{some_valid_code}} - Generic valid code placeholder
+
+The capture name is not inserted into the generated source. That source gets the
+stock replacement for the type. A type may map to several tree-sitter types
+joined by `|`.
 """
 module QueryLanguage
 
 import Base.Regex
 import ..ParSitter
 import ..ParSitter: TreeQueryExpr, TreeQueryNode,
+    code_location, strip_space,
     LANGUAGES, DEFAULT_TYPE_MAPPINGS, DEFAULT_TYPE_REPLACEMENTS,
     SKIP_CHILDREN_TYPES, OVERRIDE_TYPES, KEEP_CONTENT_TS_TYPES,
     DEFAULT_CAPTURE_SYM
@@ -94,8 +99,6 @@ function _replace_placeholder(
     return generated_code, is_capturable
 end
 
-_get_node_content(node::EzXML.Node, language) = strip(replace(node.content, r"\s+" => " "))
-
 """
 Returns a tree-sitter (or composite) type for a Node from a ParSitter type and language
 """
@@ -115,7 +118,7 @@ Returns a boolean indicating whether the node is a symbol node or not
 and the location of the node.
 """
 function _is_symbol_node(node, symbol_map, language)
-    _, _, location, _ = AbstractTrees.nodevalue(node)
+    location = code_location(node)
     if location in keys(symbol_map)
         # both location and types (ParSitter <-> tree-sitter) need to match
         _, capture_type, _ = symbol_map[location]
@@ -132,7 +135,7 @@ information from symbol mappings. Returns a `TreeQueryExpr{TreeQueryNode}`.
 """
 function _xml_node_to_tqexpr(node, symbol_map, language)
     node_type = node.name
-    node_content = _get_node_content(node, language)
+    node_content = strip_space(node.content)
     node_value = node_content
     skip_children = false
     capture_type = nothing
@@ -205,15 +208,22 @@ end
 
 Parse a code snippet with capture placeholders and convert it to a TreeQueryExpr.
 
+`{{name::TYPE}}` captures under `name`. `{{::TYPE}}` matches and stores nothing.
+`{{token}}` inserts `custom_replacements["token"]`, which must be a single line.
+The stand-in uses the stock replacement for `TYPE`, not the capture name.
+The symbol map is keyed by that stand-in's `(row, col)` and stores
+`(name, TYPE, was named)`. A node type may list several tree-sitter types
+separated by `|`.
+
 # Arguments
 - `code_snippet::String`: Code with placeholders like `{{name::TYPE}}`, `{{::TYPE}}` or `{{custom_code}}`
 - `language::String`: Programming language ("python", "julia", "c", "c_sharp", "r")
 - `custom_replacements::Dict`: Optional replacements for `{{custom_code}}` placeholders
 
 # Returns
- - a `TreeQueryExpr` ready to be used with `ParSitter.match_tree`
- - symbol map whith introduced symbols and ParSitter types
- - the generated code
+ - a `TreeQueryExpr` ready for `match_tree` and `query`
+ - a symbol map from the stand-in location to `(name, TYPE, was named)`
+ - the source that was parsed after placeholders were replaced
 
 # Example
 ```julia
@@ -221,7 +231,10 @@ code = \"\"\"
 def {{func_name::IDENTIFIER}}():
     {{code}}
 \"\"\"
-query_expr = ParSitter.QueryLanguage.parse_code_snippet_to_query(code, "python"; custom_replacements=Dict("code"=>"pass"))
+query_tree, symbol_map, generated = parse_code_snippet_to_query(
+    code, "python"; custom_replacements=Dict("code" => "pass")
+)
+```
 """
 function parse_code_snippet_to_query(
         code_snippet::String,

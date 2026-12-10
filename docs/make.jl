@@ -1,36 +1,36 @@
-using Pkg
-Pkg.add("Documenter")
-Pkg.add("DocumenterMermaid")
-
 using Documenter
 using DocumenterMermaid
 using ParSitter
-using AbstractTrees
 
-# Make src directory available
-push!(LOAD_PATH, "../src/")
+DocMeta.setdocmeta!(ParSitter, :DocTestSetup, :(using ParSitter); recursive = true)
 
-# Make documentation
 makedocs(
-    #modules = [ParSitter],
-    format = Documenter.HTML(),
+    modules = [ParSitter],
+    checkdocs = :public,
     sitename = "ParSitter",
     authors = "Corneliu Cofaru",
-    clean = true,
-    debug = true,
+    format = Documenter.HTML(
+        prettyurls = get(ENV, "CI", nothing) == "true",
+        ansicolor = true,
+        edit_link = "master",
+    ),
+    pagesonly = true,
     pages = [
         "Introduction" => "index.md",
-        "Usage examples" => "examples.md",
-        "API Reference" => "api.md",
+        "Getting started" => "getting-started.md",
+        "Concepts" => "concepts.md",
+        "Match modes" => "match-modes.md",
+        "Parsing source" => "parsing.md",
+        "Query language" => "query-language.md",
+        "Cookbook" => "cookbook.md",
+        "Advanced matching" => "advanced.md",
+        "API reference" => "api.md",
     ],
-    repo = "github.com:zgornel/ParSitter.jl.git",
+    repo = Remotes.GitHub("zgornel", "ParSitter.jl"),
 )
 
-# Deploy documentation
 deploydocs(
-    #remotes=nothing,
     repo = "github.com/zgornel/ParSitter.jl.git",
-    target = "build",
-    deps = nothing,
-    make = nothing
+    devbranch = "master",
+    push_preview = true,
 )

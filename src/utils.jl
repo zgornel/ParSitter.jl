@@ -187,6 +187,7 @@ julia> using ParSitter, AbstractTrees
 5
 └─ 6
 """
+
 function prune_from_root(tree, nlevels, level = 0, quickbreak = true)
     ch = children(tree)
     if level < nlevels
@@ -208,3 +209,6 @@ function prune_from_root(tree, nlevels, level = 0, quickbreak = true)
         return tree
     end
 end
+
+# Fast version on replace(s, r"\s"+>"")
+strip_space(s) = String(filter(!isspace, s))

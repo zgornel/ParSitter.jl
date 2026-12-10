@@ -107,4 +107,38 @@ test_dir = abspath(dirname(@__FILE__))
         end
         rm(dir; recursive = true)
     end
+
+    @testset "a directory is parsed in one pass" begin
+        dir = mktempdir()
+        write(joinpath(dir, "ok.py"), "s = \"\"\"hello\nworld\"\"\"\n")
+        write(joinpath(dir, "bad.py"), "def (:\n    return 2\n")
+        nested = joinpath(dir, "sub")
+        mkdir(nested)
+        write(joinpath(nested, "two.py"), "x = 1\n")
+        unsafe = joinpath(dir, "a&b.py")
+        write(unsafe, "y = 2\n")
+        batch = parse(Directory(dir), "python")
+        @test length(batch) == 4
+        function signature(parsed)
+            doc = ParSitter.build_xml_tree(parsed)
+            return [
+                (n.name, strip_space(n.content))
+                    for n in AbstractTrees.PreOrderDFS(doc.root)
+            ]
+        end
+        for parsed in batch
+            alone = parse(File(parsed.file), "python")
+            @test parsed.file == abspath(parsed.file)
+            @test parsed.has_errors == alone.has_errors
+            if parsed.has_errors
+                @test occursin("<ERROR", parsed.parsed)
+            else
+                @test !isempty(parsed.parsed)
+                @test signature(parsed) == signature(alone)
+            end
+        end
+        @test count(p -> p.has_errors, batch) == 1
+        @test any(p -> endswith(p.file, "a&b.py") && !p.has_errors, batch)
+        rm(dir; recursive = true)
+    end
 end
